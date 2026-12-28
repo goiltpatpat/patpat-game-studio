@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ForgivenessTimer, JuiceController } from '../src/core/juice';
+import { ObjectPool } from '../src/core/pool';
 import { SeededRNG } from '../src/core/rng';
 import { ProceduralAudio } from '../src/core/sfx';
 import { dailySeedUtc, formatSeedCode, StreamerModeController } from '../src/core/streamer';
@@ -57,5 +58,32 @@ describe('Patpat Studio Core Simulation Primitives', () => {
     expect(dailySeedUtc(new Date('2026-12-28T00:00:00Z'))).not.toBe(
       dailySeedUtc(new Date('2026-12-29T00:00:00Z')),
     );
+  });
+
+  it('acquires, updates, and recycles items in O(1) ObjectPool without exceeding capacity', () => {
+    const pool = new ObjectPool(2, () => ({ active: false, life: 0 }));
+    const a = pool.acquire();
+    const b = pool.acquire();
+    expect(a).not.toBeNull();
+    expect(b).not.toBeNull();
+    expect(pool.acquire()).toBeNull();
+    expect(pool.active).toBe(2);
+
+    a!.life = 1;
+    b!.life = 2;
+    pool.updateActive((p) => {
+      p.life -= 1;
+      return p.life > 0;
+    });
+    expect(pool.active).toBe(1);
+    expect(pool.acquire()).toBe(a); // recycled same object instance
+
+    // Re-entrant clear() inside updateActive() must not corrupt activeCount
+    pool.updateActive(() => {
+      pool.clear();
+      return false;
+    });
+    expect(pool.active).toBe(0);
+    expect(() => new ObjectPool(0, () => ({ active: false }))).toThrow(RangeError);
   });
 });

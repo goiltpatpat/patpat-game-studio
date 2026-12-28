@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:
@@ -36,13 +37,14 @@ jobs:
 
   studio-governance:
     name: Studio Governance & CLI Guardrails
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -51,56 +53,24 @@ jobs:
           python3 tools/studio_cli.py validate
           python3 tools/studio_cli.py status
 
-      - name: Verify CLI guardrails (init-game, checkpoint, swarm-plan, gate-check)
-        run: |
-          set -e
-          python3 tools/studio_cli.py init-game ci-smoke --engine web --title "CI Smoke"
-          python3 tools/studio_cli.py validate
-
-          # P0: checkpoint must prune engine/build caches
-          mkdir -p games/ci-smoke/Library games/ci-smoke/node_modules/pkg
-          printf "bin" > games/ci-smoke/Library/huge.bin
-          printf "pkg" > games/ci-smoke/node_modules/pkg/index.js
-          python3 tools/studio_cli.py checkpoint ci-smoke --label ci
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          ckpt = sorted(Path("production/qa/evidence/ci-smoke/checkpoints").glob("*.json"))[-1]
-          keys = set(json.loads(ckpt.read_text())["files_sha256_16"].keys())
-          assert not any(k.startswith(("Library/", "node_modules/")) for k in keys), f"Cache leaked: {keys}"
-          PY
-
-          # Fail-closed checks: default gate-check & overlapping/unsafe swarm-plan must exit strictly with 1
-          expect_exit_1() {
-            local rc=0
-            "$@" || rc=$?
-            if [ "$rc" -ne 1 ]; then
-              echo "ERROR: expected exit 1 (got $rc) from: $*" >&2
-              exit 1
-            fi
-          }
-          expect_exit_1 python3 tools/studio_cli.py gate-check ci-smoke prototype
-          expect_exit_1 python3 tools/studio_cli.py swarm-plan ci-smoke --slice a:src/HUD.ts --slice b:src/hud.ts
-          expect_exit_1 python3 tools/studio_cli.py swarm-plan ci-smoke --slice a:../escape.ts --slice b:src/ui/hud.ts
-          python3 tools/studio_cli.py swarm-plan ci-smoke --slice physics:src/sim.ts --slice ui:src/main.ts
-
-          rm -rf games/ci-smoke production/qa/evidence/ci-smoke
-          python3 tools/studio_cli.py validate
+      - name: Run CLI guardrail unittest suite
+        run: python3 -m unittest discover -s tests -v
 
   starter-kit-qa:
     name: Web Starter TypeCheck, Vitest & 200-Seed Fuzzer
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: templates/web-starter
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
@@ -116,18 +86,19 @@ jobs:
 
   starter-e2e-visual:
     name: Playwright SwiftShader E2E (1280x720)
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: templates/web-starter
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
@@ -135,5 +106,5 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run Playwright deterministic E2E smoke test
+      - name: Run Playwright deterministic E2E & CDP heap budget test
         run: npm run qa:visual

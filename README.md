@@ -132,7 +132,7 @@ python3 tools/studio_cli.py init-game neon-drifter --engine web
 
 ## Production Web Starter Kit (`templates/web-starter/`)
 
-Every `init-game <slug> --engine web` ships with **11 battle-tested, zero-dependency TypeScript modules** verified in CI:
+Every `init-game <slug> --engine web` ships with **12 battle-tested, zero-dependency TypeScript modules** verified in CI:
 
 | Module | What It Provides |
 | :--- | :--- |
@@ -147,6 +147,7 @@ Every `init-game <slug> --engine web` ships with **11 battle-tested, zero-depend
 | `src/core/input.ts` | Unified KB + Mouse + Gamepad API (scaled radial deadzone `0.15`, dynamic glyphs) + Touch + `clearKeys()` on blur |
 | `src/core/i18n.ts` | Thai/CJK `Intl.Segmenter` (`word` wrap + `grapheme` typewriter reveal), parameterized strings, pseudo-localization |
 | `src/core/telemetry.ts` | GDPR/ePrivacy-safe RAM-only ephemeral `sessionId`, opt-in default `false`, death-heatmap ring buffer, JSON export |
+| `src/core/pool.ts` | Zero-allocation fixed-capacity `ObjectPool<T>` with O(1) acquire & swap-remove release (eliminates GC stutter) |
 
 ---
 
@@ -162,10 +163,11 @@ python3 tools/studio_cli.py swarm-plan <slug> --slice a:src/sim.ts --slice b:src
 python3 tools/studio_cli.py gate-check <slug> <concept|prototype|vertical-slice|alpha|beta|gold>
 ```
 
-**Automated GitHub Actions CI (`.github/workflows/studio-ci.yml`)** runs 3 parallel jobs on every push & PR to `main`:
-1. **`studio-governance`** — `studio_cli.py validate` + fail-closed guardrail tests (`checkpoint`, `swarm-plan`, `gate-check`)
-2. **`starter-kit-qa`** — `tsc --noEmit` + Vitest + 200-seed invariant fuzzer + Vite production build
-3. **`starter-e2e-visual`** — Headless Chromium Playwright E2E (`tests/e2e/smoke.spec.ts`) at `1280x720` with SwiftShader WebGL
+**Automated GitHub Actions CI (`.github/workflows/studio-ci.yml`)** runs 4 jobs (3 core jobs on every push & PR + Conventional PR Title check on PRs):
+1. **`pr-governance`** — Validates Conventional Commit PR titles (`feat:`, `fix:`, `ci:`, `docs:`, etc.)
+2. **`studio-governance`** — `studio_cli.py validate` + stdlib CLI guardrail `unittest` suite
+3. **`starter-kit-qa`** — `tsc --noEmit` + Vitest + 200-seed invariant fuzzer + Vite production build
+4. **`starter-e2e-visual`** — Headless Chromium Playwright E2E (`tests/e2e/smoke.spec.ts`) at `1280x720` with SwiftShader WebGL + CDP `<150MB` heap check
 
 ---
 
@@ -173,7 +175,7 @@ python3 tools/studio_cli.py gate-check <slug> <concept|prototype|vertical-slice|
 
 | Tier | Engine / Stack | Primary Use | Readiness Today |
 | :--- | :--- | :--- | :--- |
-| **Tier 1 (Turnkey)** | **Web 2D (TS + Vite + Canvas2D / Phaser / PixiJS)** | Arcade, roguelike, rapid web & itch.io/Poki/CrazyGames | **Turnkey Starter Included** (11 core modules, Vitest + 200-seed fuzz, Playwright E2E) |
+| **Tier 1 (Turnkey)** | **Web 2D (TS + Vite + Canvas2D / Phaser / PixiJS)** | Arcade, roguelike, rapid web & itch.io/Poki/CrazyGames | **Turnkey Starter Included** (12 core modules, Vitest + 200-seed fuzz, Playwright CDP E2E) |
 | **Tier 1 (Scaffold)** | **Godot 4.x (GDScript / C#)** | Cross-platform desktop, Steam Deck, 4P Co-op (`GodotSteam`) | **Architecture, Gates & CLI Scaffolding** (bring your `project.godot` + GUT/GdUnit4) |
 | **Tier 2 (Scaffold)** | **Unity 6 (C# + `unity` CLI / `unity mcp`)** | Commercial 3D, mobile, console | **Architecture, Gates & CLI Scaffolding** (bring your Unity project + UTF) |
 | **Tier 2 (AAA / Large Scale)** | **Unreal Engine 5 (C++ / Blueprints)** | Open World (World Partition/HLOD) & MMORPG | **Architecture, Gates & CLI Scaffolding** (`/studio-large-scale-arch`; bring your `.uproject`) |
@@ -187,12 +189,13 @@ patpat-game-studio/
 ├── AGENTS.md                        # Master Studio Contract (Antigravity + OpenAI Codex)
 ├── CLAUDE.md                        # Claude Code Entry Point (@AGENTS.md + host bridge)
 ├── studio.yaml                      # Single source of truth for engine & rigor defaults
-├── .github/workflows/studio-ci.yml  # 3-job GitHub Actions CI (Governance, Starter QA, Playwright E2E)
+├── .github/workflows/studio-ci.yml  # 4-job GitHub Actions CI (PR Title, Governance, Starter QA, Playwright CDP E2E)
 ├── .agents/                         # Canonical Single Source of Truth (8 agents, 20 skills, 8 rules)
 ├── .claude/                         # Auto-synced Claude Code mirror (agents, skills, rules)
 ├── .codex/agents/                   # Auto-synced OpenAI Codex TOML subagents
 ├── studio/                          # CC0/OFL asset catalog, 3 JSON schemas, 5 studio templates
-├── templates/web-starter/           # Turnkey TS+Vite starter kit (11 core modules + Fuzz + E2E)
+├── templates/web-starter/           # Turnkey TS+Vite starter kit (12 core modules + Fuzz + CDP E2E)
+├── tests/                           # Stdlib unittest suite for tools/studio_cli.py guardrails
 ├── tools/studio_cli.py              # Zero-dependency Python 3.11+ Studio CLI & gate enforcer
 ├── games/                           # Active game projects scaffolded via studio_cli.py
 ├── prototypes/                      # 15-minute disposable greybox toys
