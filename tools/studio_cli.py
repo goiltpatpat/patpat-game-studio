@@ -25,6 +25,16 @@ MILESTONES = ("concept", "prototype", "vertical-slice", "alpha", "beta", "gold")
 COLD_EVALUATOR_MILESTONES = {"vertical-slice", "alpha", "beta", "gold"}
 VALID_ENGINES = {"web", "godot", "unity", "unreal"}
 VALID_RIGORS = {"minimal", "standard", "full"}
+CORE_AGENTS = {
+    "studio-producer",
+    "game-designer",
+    "gameplay-engineer",
+    "tech-artist",
+    "audio-juice-engineer",
+    "level-narrative-designer",
+    "qa-playtest-engineer",
+    "studio-evaluator",
+}
 APPROVED_LICENSES = {
     "CC0",
     "SIL-OFL",
@@ -275,10 +285,12 @@ def cmd_validate(_args: argparse.Namespace) -> int:
             except json.JSONDecodeError as exc:
                 errors.append(f"Invalid JSON in {json_path.relative_to(ROOT)}: {exc}")
 
-    # Validate agents
+    # Validate agents (8 Core Cabal specialists required; unlimited dynamic specialists supported)
     agents = sorted((ROOT / ".agents/agents").glob("*.md"))
-    if len(agents) < 6 or len(agents) > 12:
-        errors.append(f"Expected 6-12 deep specialist agents, found {len(agents)}")
+    found_agent_names = {a.stem for a in agents}
+    missing_core = sorted(CORE_AGENTS - found_agent_names)
+    if missing_core:
+        errors.append(f"Missing required Core Cabal agent(s): {', '.join(missing_core)}")
     for agent in agents:
         fm = parse_frontmatter(agent)
         for key in ("name", "role", "domain", "mutation_scope"):
@@ -782,6 +794,53 @@ def cmd_sync_hosts(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_add_agent(args: argparse.Namespace) -> int:
+    """Register a Lead-approved dynamic specialist in .agents/agents/ and sync across all 3 hosts."""
+    name = _validate_slug(args.name)
+    if not name:
+        print(f"ADD AGENT FAILED: invalid agent name '{args.name}'. Use lowercase letters, digits, hyphens, or underscores.")
+        return 1
+
+    agent_path = ROOT / ".agents" / "agents" / f"{name}.md"
+    if agent_path.exists():
+        print(f"ADD AGENT FAILED: agent already exists at {agent_path.relative_to(ROOT)}")
+        return 1
+
+    role = args.role.strip()
+    domain = args.domain.strip()
+    scope = "read-only" if args.readonly else args.scope.strip()
+    mandate = args.mandate.strip()
+    for field_name, field_val in (("--role", role), ("--domain", domain), ("--scope", scope)):
+        if "\n" in field_val or "\r" in field_val:
+            print(f"ADD AGENT FAILED: {field_name} must be single-line (no newlines).")
+            return 1
+        if not field_val.strip().strip('"').strip("'"):
+            print(f"ADD AGENT FAILED: {field_name} must be non-empty.")
+            return 1
+    if not mandate:
+        print("ADD AGENT FAILED: --mandate must be non-empty.")
+        return 1
+
+    content = (
+        f"---\n"
+        f"name: {name}\n"
+        f"role: {role}\n"
+        f"domain: {domain}\n"
+        f"mutation_scope: {scope}\n"
+        f"---\n\n"
+        f"# {role}\n\n"
+        f"## Mandate\n"
+        f"{mandate}\n\n"
+        f"## Dynamic Specialist Contract\n"
+        f"1. Operate strictly inside the owned file slice verified by `python3 tools/studio_cli.py swarm-plan`.\n"
+        f"2. Return concrete artifacts, code diffs, or raw verification receipts — never prose-only claims.\n"
+        f"3. Respect Default-FAIL verification, simulation determinism, and license/originality rules.\n"
+    )
+    agent_path.write_text(content, encoding="utf-8")
+    print(f"ADDED SPECIALIST: {agent_path.relative_to(ROOT)} (scope: {scope})")
+    return cmd_sync_hosts(args)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="studio_cli.py", description="Patpat Game Studio CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -813,11 +872,20 @@ def main() -> int:
     p_ckpt.add_argument("slug", help="Game slug")
     p_ckpt.add_argument("--label", default="pre-swarm", help="Short checkpoint label")
 
+    p_add_agent = sub.add_parser("add-agent", help="Add a Lead-approved dynamic specialist agent and sync all 3 hosts.")
+    p_add_agent.add_argument("name", help="Lowercase specialist slug (e.g., netcode-architect)")
+    p_add_agent.add_argument("--role", required=True, help="Specialist role title")
+    p_add_agent.add_argument("--domain", required=True, help="Domain tag (e.g., networking, shaders, boss-ai)")
+    p_add_agent.add_argument("--scope", default="assigned disjoint slice", help="Mutation scope description")
+    p_add_agent.add_argument("--mandate", required=True, help="Clear high-signal mission & done criteria")
+    p_add_agent.add_argument("--readonly", action="store_true", help="Restrict specialist to read-only tools/sandbox")
+
     args = parser.parse_args()
     handlers = {
         "validate": cmd_validate,
         "status": cmd_status,
         "sync-hosts": cmd_sync_hosts,
+        "add-agent": cmd_add_agent,
         "init-game": cmd_init_game,
         "gate-check": cmd_gate_check,
         "swarm-plan": cmd_swarm_plan,

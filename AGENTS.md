@@ -4,7 +4,7 @@ Welcome to **Patpat Game Studio**, an evidence-driven, AI-native game developmen
 
 ## Studio Philosophy (Non-Negotiable Invariants)
 
-1. **Lean Cabal Over Role-Play Bloat:** 8 deep specialist roles (Supergiant / Valve Cabal model) + 20 on-demand composable skills. Zero persona fluff; every handoff uses typed manifests or concrete files.
+1. **Elastic Cabal Over Role-Play Bloat:** 8 permanent Core specialist roles (Supergiant / Valve Cabal model) + **unlimited Lead-spawned dynamic specialists** (ephemeral or promoted via `studio_cli.py add-agent`) + 20 on-demand composable skills. Zero persona fluff; every handoff uses typed manifests or disjoint-file contracts.
 2. **Playable-First, Greybox-First:** Prove the core 30-second loop in greybox before investing in final art or audio. Every playable figure is drawn deliberately — **no emoji placeholder art**.
 3. **Default-FAIL Deterministic Verification:** Features, levels, and milestones default to `failing` in `verification-manifest.json`. Prose claims never flip status — only executable checks (exit code `0`) plus retained visual proof flip status to `passing`.
 4. **Run-and-Observe Visual Proof:** A build check is not a run. Every player-observable change must be launched at `1280x720`, captured as a screenshot in `production/qa/evidence/<game>/<slug>.png`, and inspected visually via `read_file`.
@@ -79,6 +79,7 @@ Welcome to **Patpat Game Studio**, an evidence-driven, AI-native game developmen
 
 ```bash
 python3 tools/studio_cli.py sync-hosts
+python3 tools/studio_cli.py add-agent <slug> --role "<Role>" --domain <domain> --mandate "<Mission>"
 python3 tools/studio_cli.py validate
 python3 tools/studio_cli.py status
 python3 tools/studio_cli.py init-game <game-slug> --engine web

@@ -13,7 +13,7 @@
 
 <br />
 
-> **Lean 8-Specialist "Cabal" Architecture** · **Default-FAIL Deterministic QA** · **Bounded Disjoint-File Swarming**  
+> **Elastic Cabal Architecture (8 Core + Unlimited Dynamic Specialists)** · **Default-FAIL Deterministic QA** · **Unbounded Disjoint-File Swarming**  
 > **Built-in Game Feel, Procedural Audio, Streamer Mode, Resilient Save/Input/Thai i18n, 200-Seed Fuzzer & Open World / MMORPG Blueprints**
 
 </div>
@@ -28,7 +28,7 @@ Most AI game-studio templates drown models in 40–50 overlapping persona prompt
 
 | Pillar | What It Solves | How Patpat Enforces It |
 | :--- | :--- | :--- |
-| **Lean 8-Specialist Cabal** | Eliminates context rot & multi-agent role-play noise | 8 domain owners + 20 on-demand progressive skills + 8 craft rules |
+| **Elastic Cabal (8 Core + Dynamic)** | Keeps base context lean while scaling to any genre/complexity | 8 permanent Core owners + Lead can dynamically spawn unlimited specialists (`add-agent` / ephemeral swarm) gated by `swarm-plan` |
 | **Default-FAIL Verification** | Prevents prose-only *"looks good!"* hallucinations | Every criterion starts `failing`; only `exit 0` + `1280x720` visual proof + cold-context `studio-evaluator` flips status |
 | **Disciplined Vibe-Swarm** | Captures 15-min prototype speed without Hour-3 collapse | `checkpoint` (streaming SHA-256) + `swarm-plan` (blocks overlapping slices fail-closed) + pure `src/sim.ts` |
 | **Tri-Host Single Source of Truth** | Zero drift across AI coding tools & Windows/WSL | Canonical `.agents/` synced byte-for-byte to `.claude/` and `.codex/agents/*.toml` via `sync-hosts` |
@@ -53,7 +53,7 @@ flowchart LR
     E --> F["6. Gold & Ship<br/>/studio-polish-ship"]
 ```
 
-### 2. Bounded Disjoint-File Swarm Workflow (8 Cabal Specialists)
+### 2. Elastic Disjoint-File Swarm Workflow (8 Core + Dynamic Specialists)
 
 ```mermaid
 flowchart TD
@@ -155,6 +155,7 @@ Every `init-game <slug> --engine web` ships with **12 battle-tested, zero-depend
 
 ```bash
 python3 tools/studio_cli.py sync-hosts                                        # Sync .agents/ -> .claude/ & .codex/agents/
+python3 tools/studio_cli.py add-agent <name> --role "..." --domain ... --mandate "..."  # Add dynamic specialist & sync all 3 hosts
 python3 tools/studio_cli.py validate                                          # Byte-for-byte mirror, schema, TOML & rule check
 python3 tools/studio_cli.py status                                            # Live studio & active game milestone dashboard
 python3 tools/studio_cli.py init-game <slug> --engine <web|godot|unity|unreal>
