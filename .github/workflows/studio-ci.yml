@@ -15,6 +15,25 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  pr-governance:
+    name: PR Title (Conventional Commits)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR title format
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          title = os.environ.get("PR_TITLE", "").strip()
+          pattern = r"^(feat|fix|ci|docs|refactor|test|chore|perf|build|style)(\([a-z0-9_-]+\))?!?: .+"
+          if not re.match(pattern, title):
+              print(f"ERROR: PR title '{title}' must follow Conventional Commits (e.g., 'feat(sim): add dash cancel')", file=sys.stderr)
+              sys.exit(1)
+          print(f"PR TITLE VALID: {title}")
+          PY
+
   studio-governance:
     name: Studio Governance & CLI Guardrails
     runs-on: ubuntu-latest

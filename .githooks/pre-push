@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[patpat-studio pre-push] Running python3 tools/studio_cli.py validate..."
+python3 tools/studio_cli.py validate
