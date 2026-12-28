@@ -1,59 +1,200 @@
-# Patpat Game Studio
+<div align="center">
 
-> **An evidence-driven, AI-native game development studio for Google Antigravity, Claude Code & OpenAI Codex.**  
-> Tri-Host Native (`AGENTS.md` · `CLAUDE.md` · `.codex/agents/`) · Lean 8-specialist "Cabal" architecture · 20 composable lifecycle skills (incl. `/studio-deep-research`) · Default-FAIL deterministic QA · Built-in Game Feel, Procedural Audio, Streamer Mode, Resilient Save/Input/Thai i18n/Telemetry & Open World/MMORPG Architecture.
+# PATPAT GAME STUDIO
+
+**Evidence-Driven, AI-Native Game Development Studio**  
+*Built for **Google Antigravity**, **Claude Code**, and **OpenAI Codex***
+
+[![Studio CI](https://github.com/goiltpatpat/patpat-game-studio/actions/workflows/studio-ci.yml/badge.svg)](https://github.com/goiltpatpat/patpat-game-studio/actions/workflows/studio-ci.yml)
+![Tri-Host Native](https://img.shields.io/badge/Tri--Host-Antigravity%20%7C%20Claude%20Code%20%7C%20Codex-0ea5e9?style=flat)
+![Architecture](https://img.shields.io/badge/Cabal-8%20Specialists%20%C2%B7%2020%20Skills%20%C2%B7%208%20Rules-8b5cf6?style=flat)
+![CLI](https://img.shields.io/badge/Studio%20CLI-Python%203.11%2B%20stdlib-10b981?style=flat)
+![Web Starter](https://img.shields.io/badge/Web%20Starter-TS%20%C2%B7%20Vite%20%C2%B7%20Vitest%20%C2%B7%20Playwright-f59e0b?style=flat)
+
+<br />
+
+> **Lean 8-Specialist "Cabal" Architecture** · **Default-FAIL Deterministic QA** · **Bounded Disjoint-File Swarming**  
+> **Built-in Game Feel, Procedural Audio, Streamer Mode, Resilient Save/Input/Thai i18n, 200-Seed Fuzzer & Open World / MMORPG Blueprints**
+
+</div>
+
+---
 
 ## Why Patpat Game Studio?
 
-Most AI game-studio templates drown models in 40–50 overlapping persona prompts and hundreds of markdown checklists. Research from Anthropic (*Building Effective Agents*, *Harness Design for Long-Running Apps*), UC Berkeley (MAST multi-agent failure taxonomy), Chroma (*Context Rot*), and Pei et al. (EMNLP) shows that persona bloat degrades accuracy and triggers premature "it works!" claims.
+Most AI game-studio templates drown models in 40–50 overlapping persona prompts and unchecked markdown checklists. Empirical research (*Anthropic: Building Effective Agents & Harness Design*, *UC Berkeley MAST*, *Chroma Context Rot*, *Pei et al. EMNLP*) proves that persona bloat degrades reasoning accuracy and triggers premature *"it works!"* claims.
 
-**Patpat Game Studio** takes the opposite approach — combining elite indie studio craft (Supergiant Games, Valve Cabal, Vlambeer, *Celeste*, Stone Librande) with mechanical verification:
+**Patpat Game Studio** pairs elite indie studio craft (**Supergiant Games**, **Valve Cabal**, **Vlambeer**, ***Celeste***, **Stone Librande**, **xQc Filter / Streamer-First Design**) with **mechanical, fail-closed verification**:
 
-- **8 Deep Specialists, Zero Fluff:** Producer, Game Designer, Gameplay Engineer, Tech Artist, Audio & Juice Engineer, Level & Narrative Designer, QA & Playtest Engineer, and Cold-Context Evaluator.
-- **20 On-Demand Skills:** Loaded progressively across all 3 hosts (`studio-start`, `studio-deep-research`, `studio-concept`, `studio-prototype`, `studio-vibe-swarm`, `studio-streamability`, `studio-large-scale-arch`, through `studio-polish-ship`).
-- **Built-in Production Starter Kit (`templates/web-starter/`):** Ships with deterministic `mulberry32` PRNG, fixed-timestep `1/60s` loop (`visibilitychange`-safe), `window.game` Playwright test hook, layered **Juice Engine**, iOS-resilient **Procedural Web Audio SFX**, **Streamer Mode**, **Resilient Save & Migration (`save.ts`)**, **Unified KB/Gamepad/Touch Input (`input.ts`)**, **Thai/CJK `Intl.Segmenter` i18n (`i18n.ts`)**, **GDPR-Safe Playtest Telemetry (`telemetry.ts`)**, and a **200-seed Headless Monkey-Fuzzer (`fuzz.test.ts`)**.
-- **Antigravity-Native Asset & 3D Pipeline:** Integrates Nano Banana (`image-generator`), Blender MCP/CLI, and a curated **CC0/OFL Asset Catalog** (`studio/assets-catalog.json`).
-- **Cross-Platform Python Studio CLI (`tools/studio_cli.py`):** Zero external dependencies (Python 3 stdlib). Validates studio integrity, scaffolds new games, and enforces Default-FAIL milestone gates.
+| Pillar | What It Solves | How Patpat Enforces It |
+| :--- | :--- | :--- |
+| **Lean 8-Specialist Cabal** | Eliminates context rot & multi-agent role-play noise | 8 domain owners + 20 on-demand progressive skills + 8 craft rules |
+| **Default-FAIL Verification** | Prevents prose-only *"looks good!"* hallucinations | Every criterion starts `failing`; only `exit 0` + `1280x720` visual proof + cold-context `studio-evaluator` flips status |
+| **Disciplined Vibe-Swarm** | Captures 15-min prototype speed without Hour-3 collapse | `checkpoint` (streaming SHA-256) + `swarm-plan` (blocks overlapping slices fail-closed) + pure `src/sim.ts` |
+| **Tri-Host Single Source of Truth** | Zero drift across AI coding tools & Windows/WSL | Canonical `.agents/` synced byte-for-byte to `.claude/` and `.codex/agents/*.toml` via `sync-hosts` |
+| **Ship-Ready Craft Built In** | Closes Day-1 indie failure modes out of the box | Save/migration, KB+Gamepad+Touch input, Thai `Intl.Segmenter` i18n, Streamer Mode, iOS audio, 200-seed fuzzer |
 
-## Quick Start (Antigravity · Claude Code · OpenAI Codex)
+---
 
-1. **Sync & validate all 3 hosts (`.agents/` -> `.claude/` & `.codex/agents/`):**
-   ```bash
-   python3 tools/studio_cli.py sync-hosts
-   python3 tools/studio_cli.py validate
-   ```
-2. **Scaffold your first game:**
-   ```bash
-   python3 tools/studio_cli.py init-game neon-drifter --engine web
-   ```
-3. **Open this repo in Antigravity, Claude Code, or OpenAI Codex:**
-   - Type `/studio-concept <your game idea>` to author a One-Page Design with Feel Invariants & Kill Criteria.
-   - Type `/studio-prototype` to build a playable greybox build and visually verify it at `1280x720`.
-   - Type `/studio-next` anytime to see the single highest-ROI next step.
+## How the Studio Works
 
-## Cross-Host Compatibility (Single Source of Truth = `.agents/`)
+### 1. End-to-End Lifecycle & Default-FAIL Milestone Gates
 
-| Host | Entry File | Skills | 8 Cabal Subagents | Swarm / Parallel Surface |
-| :--- | :--- | :--- | :--- | :--- |
-| **Google Antigravity** | `AGENTS.md` | `.agents/skills/` | `.agents/agents/*.md` | `/swarm`, `invoke_subagent`, `run_workflow` |
-| **Claude Code** | `CLAUDE.md` | `.claude/skills/` *(synced)* | `.claude/agents/*.md` & `.claude/rules/` *(synced)* | Custom Subagents / Agent Teams |
-| **OpenAI Codex** | `AGENTS.md` | `.agents/skills/` | `.codex/agents/*.toml` *(synced)* | Parallel Subagents / Worktrees |
+```mermaid
+flowchart LR
+    A["1. Research & Concept<br/>/studio-deep-research<br/>/studio-concept"] --> G1{"gate-check concept"}
+    G1 --> B["2. Greybox Prototype<br/>/studio-prototype"]
+    B --> G2{"gate-check prototype"}
+    G2 --> C["3. Vertical Slice<br/>/studio-grow<br/>/studio-vertical-slice"]
+    C --> EV["Cold-Context<br/>studio-evaluator"]
+    EV --> G3{"gate-check vertical-slice"}
+    G3 --> D["4. Alpha<br/>Feature Freeze"]
+    D --> E["5. Beta<br/>Content Lock"]
+    E --> F["6. Gold & Ship<br/>/studio-polish-ship"]
+```
+
+### 2. Bounded Disjoint-File Swarm Workflow (8 Cabal Specialists)
+
+```mermaid
+flowchart TD
+    BRIEF["Director Brief<br/>(Text, Sketch, or 5-15s Motion Video)"] --> PROD["studio-producer<br/>(Orchestrator)"]
+    PROD --> GD["game-designer<br/>(One-Page Design + tuning.json)"]
+    GD --> CKPT["CLI: checkpoint --label pre-swarm"]
+    CKPT --> PLAN["CLI: swarm-plan (Fail-Closed Disjoint Check)"]
+
+    PLAN --> ENG["gameplay-engineer<br/>(src/sim.ts & core)"]
+    PLAN --> ART["tech-artist<br/>(Art Bible, Nano Banana, Blender, CC0)"]
+    PLAN --> AUD["audio-juice-engineer<br/>(Hitstop, Shake, Procedural SFX)"]
+    PLAN --> LVL["level-narrative-designer<br/>(Levels, Pacing, Thai/Global i18n)"]
+
+    ENG & ART & AUD & LVL --> QA["qa-playtest-engineer<br/>(200-Seed Fuzz + Playwright 1280x720)"]
+    QA --> EVAL["studio-evaluator<br/>(Read-Only Cold-Context Audit)"]
+    EVAL -->|"PASS"| GATE["CLI: gate-check & Advance"]
+```
+
+### 3. Tri-Host Native Architecture (Single Source of Truth)
+
+```mermaid
+flowchart LR
+    SSOT[".agents/ + AGENTS.md + studio.yaml<br/>(Single Source of Truth)"] --> CLI["tools/studio_cli.py<br/>sync-hosts & validate"]
+    CLI --> AGY["Google Antigravity<br/>AGENTS.md · .agents/ · /swarm · Nano Banana · Blender MCP"]
+    CLI --> CLD["Claude Code<br/>CLAUDE.md · .claude/agents · .claude/skills · .claude/rules"]
+    CLI --> CDX["OpenAI Codex<br/>AGENTS.md · .agents/skills · .codex/agents/*.toml"]
+```
+
+---
+
+## Quick Start (30 Seconds)
+
+```bash
+# 1. Clone & verify studio integrity across all 3 hosts
+git clone https://github.com/goiltpatpat/patpat-game-studio.git
+cd patpat-game-studio
+python3 tools/studio_cli.py validate
+
+# 2. Scaffold a new game project (web | godot | unity | unreal)
+python3 tools/studio_cli.py init-game neon-drifter --engine web
+
+# 3. Open in Antigravity, Claude Code, or OpenAI Codex and run:
+#    /studio-deep-research <genre / world / mechanic spark>
+#    /studio-concept <your game idea>
+#    /studio-prototype
+#    /studio-next
+```
+
+---
+
+## The 8 Cabal Specialists
+
+| Specialist | Domain | Core Responsibility |
+| :--- | :--- | :--- |
+| **`studio-producer`** | Production | Milestone pacing, Blockout Lock, Alpha Feature Freeze, Beta Content Lock, Zero-Sum Scope |
+| **`game-designer`** | Design | Stone Librande One-Page Design, Core Loop, numeric Feel Invariants, xQc Filter, Kill Criteria |
+| **`gameplay-engineer`** | Engineering | Pure `src/sim.ts`, fixed `1/60s` loop, `mulberry32` RNG, `window.game` hook, Co-op & Open World/MMO |
+| **`tech-artist`** | Art & Shaders | Art Bible, figure-ground contrast, Nano Banana 2D, Blender MCP/CLI 3D, CC0 catalog, zero emoji art |
+| **`audio-juice-engineer`** | Audio & Feel | Hitstop, damped screenshake (+ toggle), recoil, squash & stretch, iOS-safe procedural Web Audio SFX |
+| **`level-narrative-designer`** | Content & i18n | Blockout-lock levels, 60s zero-wall onboarding, Thai/CJK `Intl.Segmenter` & localized string tables |
+| **`qa-playtest-engineer`** | QA & Access | 200-seed headless monkey-fuzzer, Playwright SwiftShader `1280x720` Run-and-Observe, Accessibility audit |
+| **`studio-evaluator`** | Independent Review | **Strict `read-only`** cold-context auditor (`Read/Glob/Grep` on Claude, `sandbox_mode="read-only"` on Codex) |
+
+---
+
+## 20 Composable Lifecycle Skills
+
+| Phase | Skills |
+| :--- | :--- |
+| **Discovery & Concept** | `/studio-start` · `/studio-deep-research` · `/studio-concept` · `/studio-next` |
+| **Build & Iterate** | `/studio-prototype` · `/studio-vibe-swarm` · `/studio-grow` · `/studio-vertical-slice` · `/studio-engine-setup` |
+| **Craft & Scale** | `/studio-juice` · `/studio-art-pipeline` · `/studio-audio-pipeline` · `/studio-streamability` · `/studio-large-scale-arch` |
+| **Verify & Ship** | `/studio-qa-verify` · `/studio-accessibility` · `/studio-gate-check` · `/studio-cut-scope` · `/studio-polish-ship` · `/studio-postmortem` |
+
+---
+
+## Production Web Starter Kit (`templates/web-starter/`)
+
+Every `init-game <slug> --engine web` ships with **11 battle-tested, zero-dependency TypeScript modules** verified in CI:
+
+| Module | What It Provides |
+| :--- | :--- |
+| `src/sim.ts` | Pure, DOM-free deterministic simulation shared by `main.ts`, `sim.test.ts`, and `fuzz.test.ts` |
+| `src/core/rng.ts` | Deterministic `mulberry32` PRNG (`Math.random()` is banned by `studio_cli.py validate`) |
+| `src/core/loop.ts` | Fixed `1/60s` accumulator, `0.25s` delta clamp, manual stepping, `visibilitychange` tab-pause reset |
+| `src/core/hook.ts` | `window.game` Playwright test hook (`?manual=1&scene=<name>&seed=<n>`, `press`, `hold`, `step`, `events`) |
+| `src/core/juice.ts` | Hitstop frames, damped screenshake (with accessibility intensity scale), coyote & input-buffer timers |
+| `src/core/sfx.ts` | Procedural Web Audio SFX with pitch jitter, iOS 16.4+ `audioSession = 'playback'`, safe `interrupted` resume |
+| `src/core/streamer.ts` | Runtime Streamer Mode (`F9`), DMCA-safe flag, privacy masking, OBS/9:16 safe HUD rect, UTC daily seeds |
+| `src/core/save.ts` | `SafeStorage` (`SecurityError`/`QuotaExceededError` RAM fallback), FNV-1a checksum, dual-slot backup, `v1->v2` migrations |
+| `src/core/input.ts` | Unified KB + Mouse + Gamepad API (scaled radial deadzone `0.15`, dynamic glyphs) + Touch + `clearKeys()` on blur |
+| `src/core/i18n.ts` | Thai/CJK `Intl.Segmenter` (`word` wrap + `grapheme` typewriter reveal), parameterized strings, pseudo-localization |
+| `src/core/telemetry.ts` | GDPR/ePrivacy-safe RAM-only ephemeral `sessionId`, opt-in default `false`, death-heatmap ring buffer, JSON export |
+
+---
+
+## Studio CLI (`tools/studio_cli.py`) & GitHub Actions CI
+
+```bash
+python3 tools/studio_cli.py sync-hosts                                        # Sync .agents/ -> .claude/ & .codex/agents/
+python3 tools/studio_cli.py validate                                          # Byte-for-byte mirror, schema, TOML & rule check
+python3 tools/studio_cli.py status                                            # Live studio & active game milestone dashboard
+python3 tools/studio_cli.py init-game <slug> --engine <web|godot|unity|unreal>
+python3 tools/studio_cli.py checkpoint <slug> --label pre-swarm               # Streaming SHA-256 snapshot (prunes engine caches)
+python3 tools/studio_cli.py swarm-plan <slug> --slice a:src/sim.ts --slice b:src/ui.ts
+python3 tools/studio_cli.py gate-check <slug> <concept|prototype|vertical-slice|alpha|beta|gold>
+```
+
+**Automated GitHub Actions CI (`.github/workflows/studio-ci.yml`)** runs 3 parallel jobs on every push & PR to `main`:
+1. **`studio-governance`** — `studio_cli.py validate` + fail-closed guardrail tests (`checkpoint`, `swarm-plan`, `gate-check`)
+2. **`starter-kit-qa`** — `tsc --noEmit` + Vitest + 200-seed invariant fuzzer + Vite production build
+3. **`starter-e2e-visual`** — Headless Chromium Playwright E2E (`tests/e2e/smoke.spec.ts`) at `1280x720` with SwiftShader WebGL
+
+---
 
 ## Supported Engine Tiers & Honest Readiness
 
 | Tier | Engine / Stack | Primary Use | Readiness Today |
 | :--- | :--- | :--- | :--- |
-| **Tier 1 (Turnkey)** | **Web 2D (TS + Vite + Canvas2D / Phaser / PixiJS)** | Rapid prototypes, 2D web & itch.io/Poki/CrazyGames | **Turnkey Starter Included** (`templates/web-starter/` with `sim.ts`, Vitest + 200-seed fuzz, Playwright E2E, Save/Input/Thai i18n/Telemetry) |
+| **Tier 1 (Turnkey)** | **Web 2D (TS + Vite + Canvas2D / Phaser / PixiJS)** | Arcade, roguelike, rapid web & itch.io/Poki/CrazyGames | **Turnkey Starter Included** (11 core modules, Vitest + 200-seed fuzz, Playwright E2E) |
 | **Tier 1 (Scaffold)** | **Godot 4.x (GDScript / C#)** | Cross-platform desktop, Steam Deck, 4P Co-op (`GodotSteam`) | **Architecture, Gates & CLI Scaffolding** (bring your `project.godot` + GUT/GdUnit4) |
 | **Tier 2 (Scaffold)** | **Unity 6 (C# + `unity` CLI / `unity mcp`)** | Commercial 3D, mobile, console | **Architecture, Gates & CLI Scaffolding** (bring your Unity project + UTF) |
 | **Tier 2 (AAA / Large Scale)** | **Unreal Engine 5 (C++ / Blueprints)** | Open World (World Partition/HLOD) & MMORPG | **Architecture, Gates & CLI Scaffolding** (`/studio-large-scale-arch`; bring your `.uproject`) |
 
-## Milestone Gates
+---
 
-Every game advances through 6 strict gates enforced by `tools/studio_cli.py gate-check`:
-1. **Concept** — Stone Librande One-Page Design + Core Loop + Feel Invariants + Kill Criteria.
-2. **Prototype** — Playable greybox core loop verified in browser/engine before any final art.
-3. **Vertical Slice** — One ship-quality end-to-end slice proving art, audio, juice, UI, and pipeline.
-4. **Alpha (Feature Freeze)** — Playable start-to-finish; zero new mechanics without Zero-Sum cut.
-5. **Beta (Content Lock)** — All content/audio/localization integrated; 100% QA, balance & perf focus.
-6. **Gold (Ship)** — Zero P0/P1 bugs, Accessibility Basic Tier passed, platform certification checklist green.
+## Repository Layout
+
+```text
+patpat-game-studio/
+├── AGENTS.md                        # Master Studio Contract (Antigravity + OpenAI Codex)
+├── CLAUDE.md                        # Claude Code Entry Point (@AGENTS.md + host bridge)
+├── studio.yaml                      # Single source of truth for engine & rigor defaults
+├── .github/workflows/studio-ci.yml  # 3-job GitHub Actions CI (Governance, Starter QA, Playwright E2E)
+├── .agents/                         # Canonical Single Source of Truth (8 agents, 20 skills, 8 rules)
+├── .claude/                         # Auto-synced Claude Code mirror (agents, skills, rules)
+├── .codex/agents/                   # Auto-synced OpenAI Codex TOML subagents
+├── studio/                          # CC0/OFL asset catalog, 3 JSON schemas, 5 studio templates
+├── templates/web-starter/           # Turnkey TS+Vite starter kit (11 core modules + Fuzz + E2E)
+├── tools/studio_cli.py              # Zero-dependency Python 3.11+ Studio CLI & gate enforcer
+├── games/                           # Active game projects scaffolded via studio_cli.py
+├── prototypes/                      # 15-minute disposable greybox toys
+└── production/qa/evidence/          # Retained 1280x720 Run-and-Observe screenshots & checkpoints
+```
