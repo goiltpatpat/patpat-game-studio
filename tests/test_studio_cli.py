@@ -53,6 +53,14 @@ class StudioCliGuardrailTests(unittest.TestCase):
             "physics:src/sim.ts,data/tuning.json",
             "--slice",
             "ui:src/main.ts",
+            "--slice",
+            "audio:src/core/sfx.ts",
+            "--slice",
+            "shader:src/render/shaders.ts",
+            "--slice",
+            "netcode:src/net/zone.ts",
+            "--slice",
+            "ai:src/ai/boss.ts",
         )
         self.assertEqual(ok.returncode, 0, ok.stdout)
 
@@ -133,6 +141,82 @@ class StudioCliGuardrailTests(unittest.TestCase):
         m["cold_evaluator_passed"] = True
         manifest_path.write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
         self.assertEqual(run_cli("gate-check", self.SLUG, "gold").returncode, 1)
+
+    def test_add_agent_dynamic_specialist_syncs_all_three_hosts_and_validates(self) -> None:
+        dyn_ro = "temp-shader-specialist"
+        dyn_rw = "temp-netcode-specialist"
+        created_agents = [dyn_ro, dyn_rw]
+        try:
+            # Invalid slug, duplicate core, newline injection, quote-only & empty fields must fail closed
+            self.assertEqual(
+                run_cli("add-agent", "../escape", "--role", "Bad", "--domain", "sec", "--mandate", "No").returncode,
+                1,
+            )
+            self.assertEqual(
+                run_cli("add-agent", "studio-producer", "--role", "Dup", "--domain", "prod", "--mandate", "Dup").returncode,
+                1,
+            )
+            self.assertEqual(
+                run_cli("add-agent", dyn_ro, "--role", "Line1\n---\nInject", "--domain", "sec", "--mandate", "No").returncode,
+                1,
+            )
+            self.assertEqual(
+                run_cli("add-agent", dyn_ro, "--role", '""', "--domain", "sec", "--mandate", "No").returncode,
+                1,
+            )
+            self.assertEqual(
+                run_cli("add-agent", dyn_ro, "--role", "   ", "--domain", "sec", "--mandate", "No").returncode,
+                1,
+            )
+
+            # 1. Read-only dynamic specialist
+            res_ro = run_cli(
+                "add-agent",
+                dyn_ro,
+                "--role",
+                "TSL Shader Specialist",
+                "--domain",
+                "shaders",
+                "--mandate",
+                "Author WebGPU/TSL shaders and audit frame budgets.",
+                "--readonly",
+            )
+            self.assertEqual(res_ro.returncode, 0, res_ro.stdout + res_ro.stderr)
+            claude_ro = (ROOT / ".claude" / "agents" / f"{dyn_ro}.md").read_text(encoding="utf-8")
+            codex_ro = (ROOT / ".codex" / "agents" / f"{dyn_ro}.toml").read_text(encoding="utf-8")
+            self.assertIn("tools:\n  - Read\n  - Glob\n  - Grep\n", claude_ro)
+            self.assertIn('sandbox_mode = "read-only"', codex_ro)
+
+            # Duplicate dynamic specialist must fail closed
+            self.assertEqual(
+                run_cli("add-agent", dyn_ro, "--role", "Dup", "--domain", "shaders", "--mandate", "Dup").returncode,
+                1,
+            )
+
+            # 2. Default writable dynamic specialist
+            res_rw = run_cli(
+                "add-agent",
+                dyn_rw,
+                "--role",
+                "Zone Netcode Architect",
+                "--domain",
+                "networking",
+                "--mandate",
+                "Implement authoritative zone replication and AOI.",
+            )
+            self.assertEqual(res_rw.returncode, 0, res_rw.stdout + res_rw.stderr)
+            claude_rw = (ROOT / ".claude" / "agents" / f"{dyn_rw}.md").read_text(encoding="utf-8")
+            codex_rw = (ROOT / ".codex" / "agents" / f"{dyn_rw}.toml").read_text(encoding="utf-8")
+            self.assertNotIn("tools:\n", claude_rw)
+            self.assertIn('sandbox_mode = "workspace-write"', codex_rw)
+
+            self.assertEqual(run_cli("validate").returncode, 0)
+        finally:
+            for slug in created_agents:
+                p = ROOT / ".agents" / "agents" / f"{slug}.md"
+                if p.exists():
+                    p.unlink()
+            run_cli("sync-hosts")
 
 
 if __name__ == "__main__":
