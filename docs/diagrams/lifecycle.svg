@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" role="img" aria-label="Patpat Game Studio End-to-End Lifecycle and Default-FAIL Milestone Gates">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34D399"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="340" rx="16" fill="#0D1117" stroke="#30363D" stroke-width="2"/>
+  <text x="32" y="40" fill="#F8FAFC" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700">1. End-to-End Lifecycle &amp; Default-FAIL Milestone Gates</text>
+  <text x="32" y="62" fill="#94A3B8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13">Every criterion defaults to failing — only exit code 0, 1280x720 visual proof &amp; cold-context evaluation advance gates.</text>
+
+  <!-- Row 1: Stages 1, 2, 3 -->
+  <rect x="32" y="88" width="250" height="92" rx="12" fill="#161B22" stroke="#38BDF8" stroke-width="1.8"/>
+  <text x="50" y="116" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="14" font-weight="700">1. Research &amp; Concept</text>
+  <text x="50" y="138" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">/studio-deep-research</text>
+  <text x="50" y="156" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">/studio-concept</text>
+  <text x="50" y="172" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">Gate: One-Page Design + Kill Criteria</text>
+
+  <line x1="282" y1="134" x2="328" y2="134" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <rect x="335" y="88" width="250" height="92" rx="12" fill="#161B22" stroke="#38BDF8" stroke-width="1.8"/>
+  <text x="353" y="116" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="14" font-weight="700">2. Greybox Prototype</text>
+  <text x="353" y="138" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">/studio-prototype</text>
+  <text x="353" y="156" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">/studio-vibe-swarm</text>
+  <text x="353" y="172" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">Gate: Sim Tests + 1280x720 Proof</text>
+
+  <line x1="585" y1="134" x2="631" y2="134" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <rect x="638" y="88" width="250" height="92" rx="12" fill="#161B22" stroke="#A78BFA" stroke-width="1.8"/>
+  <text x="656" y="116" fill="#A78BFA" font-family="system-ui, sans-serif" font-size="14" font-weight="700">3. Vertical Slice</text>
+  <text x="656" y="138" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">/studio-grow · /studio-juice</text>
+  <text x="656" y="156" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">/studio-streamability</text>
+  <text x="656" y="172" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="11">Gate: Cold studio-evaluator PASS</text>
+
+  <!-- Connector from Row 1 Stage 3 down to Row 2 Stage 4 -->
+  <path d="M 763 180 L 763 200 L 157 200 L 157 216" fill="none" stroke="#A78BFA" stroke-width="2.2" marker-end="url(#arrow-purple)"/>
+
+  <!-- Row 2: Stages 4, 5, 6 -->
+  <rect x="32" y="222" width="250" height="92" rx="12" fill="#161B22" stroke="#A78BFA" stroke-width="1.8"/>
+  <text x="50" y="250" fill="#A78BFA" font-family="system-ui, sans-serif" font-size="14" font-weight="700">4. Alpha (Feature Freeze)</text>
+  <text x="50" y="272" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">/studio-cut-scope</text>
+  <text x="50" y="290" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">Playable start-to-finish</text>
+  <text x="50" y="306" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="11">Zero-Sum Scope + Cold Evaluator</text>
+
+  <line x1="282" y1="268" x2="328" y2="268" stroke="#A78BFA" stroke-width="2.2" marker-end="url(#arrow-purple)"/>
+
+  <rect x="335" y="222" width="250" height="92" rx="12" fill="#161B22" stroke="#F59E0B" stroke-width="1.8"/>
+  <text x="353" y="250" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="14" font-weight="700">5. Beta (Content Lock)</text>
+  <text x="353" y="272" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">/studio-qa-verify</text>
+  <text x="353" y="290" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">/studio-accessibility</text>
+  <text x="353" y="306" fill="#FDE68A" font-family="system-ui, sans-serif" font-size="11">200-Seed Fuzz + CDP &lt;150MB Heap</text>
+
+  <line x1="585" y1="268" x2="631" y2="268" stroke="#34D399" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+
+  <rect x="638" y="222" width="250" height="92" rx="12" fill="#0F2922" stroke="#34D399" stroke-width="2"/>
+  <text x="656" y="250" fill="#34D399" font-family="system-ui, sans-serif" font-size="14" font-weight="700">6. Gold &amp; Ship</text>
+  <text x="656" y="272" fill="#ECFDF5" font-family="ui-monospace, monospace" font-size="12">/studio-polish-ship</text>
+  <text x="656" y="290" fill="#A7F3D0" font-family="system-ui, sans-serif" font-size="11">AI Disclosure + Platform Checklists</text>
+  <text x="656" y="306" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="11">itch.io · Poki · CrazyGames · Steam</text>
+</svg>
