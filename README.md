@@ -40,47 +40,15 @@ Most AI game-studio templates drown models in 40–50 overlapping persona prompt
 
 ### 1. End-to-End Lifecycle & Default-FAIL Milestone Gates
 
-```mermaid
-flowchart LR
-    A["1. Research & Concept<br/>/studio-deep-research<br/>/studio-concept"] --> G1{"gate-check concept"}
-    G1 --> B["2. Greybox Prototype<br/>/studio-prototype"]
-    B --> G2{"gate-check prototype"}
-    G2 --> C["3. Vertical Slice<br/>/studio-grow<br/>/studio-vertical-slice"]
-    C --> EV["Cold-Context<br/>studio-evaluator"]
-    EV --> G3{"gate-check vertical-slice"}
-    G3 --> D["4. Alpha<br/>Feature Freeze"]
-    D --> E["5. Beta<br/>Content Lock"]
-    E --> F["6. Gold & Ship<br/>/studio-polish-ship"]
-```
+![End-to-End Lifecycle and Default-FAIL Milestone Gates](docs/diagrams/lifecycle.svg)
 
 ### 2. Elastic Disjoint-File Swarm Workflow (8 Core + Dynamic Specialists)
 
-```mermaid
-flowchart TD
-    BRIEF["Director Brief<br/>(Text, Sketch, or 5-15s Motion Video)"] --> PROD["studio-producer<br/>(Orchestrator)"]
-    PROD --> GD["game-designer<br/>(One-Page Design + tuning.json)"]
-    GD --> CKPT["CLI: checkpoint --label pre-swarm"]
-    CKPT --> PLAN["CLI: swarm-plan (Fail-Closed Disjoint Check)"]
-
-    PLAN --> ENG["gameplay-engineer<br/>(src/sim.ts & core)"]
-    PLAN --> ART["tech-artist<br/>(Art Bible, Nano Banana, Blender, CC0)"]
-    PLAN --> AUD["audio-juice-engineer<br/>(Hitstop, Shake, Procedural SFX)"]
-    PLAN --> LVL["level-narrative-designer<br/>(Levels, Pacing, Thai/Global i18n)"]
-
-    ENG & ART & AUD & LVL --> QA["qa-playtest-engineer<br/>(200-Seed Fuzz + Playwright 1280x720)"]
-    QA --> EVAL["studio-evaluator<br/>(Read-Only Cold-Context Audit)"]
-    EVAL -->|"PASS"| GATE["CLI: gate-check & Advance"]
-```
+![Elastic Disjoint-File Swarm Workflow](docs/diagrams/elastic-swarm.svg)
 
 ### 3. Tri-Host Native Architecture (Single Source of Truth)
 
-```mermaid
-flowchart LR
-    SSOT[".agents/ + AGENTS.md + studio.yaml<br/>(Single Source of Truth)"] --> CLI["tools/studio_cli.py<br/>sync-hosts & validate"]
-    CLI --> AGY["Google Antigravity<br/>AGENTS.md · .agents/ · /swarm · Nano Banana · Blender MCP"]
-    CLI --> CLD["Claude Code<br/>CLAUDE.md · .claude/agents · .claude/skills · .claude/rules"]
-    CLI --> CDX["OpenAI Codex<br/>AGENTS.md · .agents/skills · .codex/agents/*.toml"]
-```
+![Tri-Host Native Single Source of Truth Architecture](docs/diagrams/tri-host.svg)
 
 ---
 

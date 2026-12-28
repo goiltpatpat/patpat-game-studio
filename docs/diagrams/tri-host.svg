@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 270" width="920" height="270" role="img" aria-label="Patpat Game Studio Tri-Host Native Single Source of Truth Architecture">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34D399"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="270" rx="16" fill="#0D1117" stroke="#30363D" stroke-width="2"/>
+  <text x="32" y="40" fill="#F8FAFC" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700">3. Tri-Host Native Architecture (Single Source of Truth)</text>
+  <text x="32" y="62" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="13">Edit once in .agents/ — studio_cli.py sync-hosts mirrors cleanly to all 3 hosts (no brittle Windows symlinks).</text>
+
+  <!-- Source Box -->
+  <rect x="32" y="96" width="230" height="136" rx="12" fill="#161B22" stroke="#38BDF8" stroke-width="2"/>
+  <text x="50" y="126" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Single Source of Truth</text>
+  <text x="50" y="152" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">.agents/agents/</text>
+  <text x="50" y="172" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">.agents/skills/ (20)</text>
+  <text x="50" y="192" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">.agents/rules/ (8)</text>
+  <text x="50" y="212" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12">AGENTS.md · studio.yaml</text>
+
+  <line x1="262" y1="164" x2="314" y2="164" stroke="#34D399" stroke-width="2.4" marker-end="url(#ar)"/>
+
+  <!-- CLI Box -->
+  <rect x="322" y="114" width="216" height="100" rx="12" fill="#0F2922" stroke="#34D399" stroke-width="2"/>
+  <text x="340" y="146" fill="#34D399" font-family="ui-monospace, monospace" font-size="13" font-weight="700">tools/studio_cli.py</text>
+  <text x="340" y="170" fill="#ECFDF5" font-family="ui-monospace, monospace" font-size="12">sync-hosts</text>
+  <text x="340" y="190" fill="#A7F3D0" font-family="ui-monospace, monospace" font-size="12">validate (byte-for-byte)</text>
+
+  <!-- 3 Host Branches -->
+  <path d="M 538 164 L 566 164 L 566 106 L 594 106" fill="none" stroke="#34D399" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="538" y1="164" x2="594" y2="164" stroke="#34D399" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M 538 164 L 566 164 L 566 222 L 594 222" fill="none" stroke="#34D399" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- Host 1: Antigravity -->
+  <rect x="602" y="80" width="286" height="50" rx="10" fill="#161B22" stroke="#38BDF8" stroke-width="1.6"/>
+  <text x="618" y="102" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Google Antigravity</text>
+  <text x="618" y="120" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="11">AGENTS.md · .agents/ · /swarm · MCP</text>
+
+  <!-- Host 2: Claude Code -->
+  <rect x="602" y="139" width="286" height="50" rx="10" fill="#161B22" stroke="#A78BFA" stroke-width="1.6"/>
+  <text x="618" y="161" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="13" font-weight="700">Claude Code</text>
+  <text x="618" y="179" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="11">CLAUDE.md · .claude/{agents,skills,rules}</text>
+
+  <!-- Host 3: OpenAI Codex -->
+  <rect x="602" y="198" width="286" height="50" rx="10" fill="#161B22" stroke="#F59E0B" stroke-width="1.6"/>
+  <text x="618" y="220" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="13" font-weight="700">OpenAI Codex</text>
+  <text x="618" y="238" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="11">AGENTS.md · .agents/skills · .codex/*.toml</text>
+</svg>
