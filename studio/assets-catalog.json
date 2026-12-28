@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "description": "Verified CC0/OFL asset libraries, procedural audio tools, and Antigravity-native generation pipelines for Patpat Game Studio.",
+  "external_libraries": [
+    {
+      "id": "kenney",
+      "name": "Kenney",
+      "url": "https://kenney.nl",
+      "types": [
+        "2d-sprites",
+        "ui-kits",
+        "3d-lowpoly",
+        "audio-sfx"
+      ],
+      "license": "CC0",
+      "attribution_required": false,
+      "notes": "Cohesive prototyping and production-ready 2D/3D/UI kits."
+    },
+    {
+      "id": "polyhaven",
+      "name": "Poly Haven",
+      "url": "https://polyhaven.com",
+      "types": [
+        "pbr-textures",
+        "hdri",
+        "3d-gltf"
+      ],
+      "license": "CC0",
+      "attribution_required": false,
+      "notes": "Gold-standard CC0 PBR textures, HDRI lighting, and glTF/Blend models."
+    },
+    {
+      "id": "quaternius",
+      "name": "Quaternius",
+      "url": "https://quaternius.com",
+      "types": [
+        "3d-characters",
+        "3d-animations",
+        "3d-environments"
+      ],
+      "license": "CC0",
+      "attribution_required": false,
+      "notes": "Rigged and animated low-poly glTF/FBX packs ready for Three.js/Godot."
+    },
+    {
+      "id": "ambientcg",
+      "name": "ambientCG",
+      "url": "https://ambientcg.com",
+      "types": [
+        "pbr-materials",
+        "hdri"
+      ],
+      "license": "CC0",
+      "attribution_required": false,
+      "notes": "Standardized PBR material maps (albedo, normal, roughness, displacement)."
+    },
+    {
+      "id": "kaykit",
+      "name": "KayKit",
+      "url": "https://kaylousberg.itch.io",
+      "types": [
+        "3d-lowpoly-themed"
+      ],
+      "license": "CC0-verify-per-pack",
+      "attribution_required": false,
+      "notes": "Verify bundled README license per pack before commercial shipping."
+    },
+    {
+      "id": "opengameart",
+      "name": "OpenGameArt.org",
+      "url": "https://opengameart.org",
+      "types": [
+        "2d-pixel",
+        "tilesets",
+        "music",
+        "sfx"
+      ],
+      "license": "Mixed-filter-CC0",
+      "attribution_required": true,
+      "notes": "Filter strictly by CC0 or CC-BY; reject GPL assets for proprietary games."
+    },
+    {
+      "id": "freesound",
+      "name": "Freesound",
+      "url": "https://freesound.org",
+      "types": [
+        "foley",
+        "sfx",
+        "ambience"
+      ],
+      "license": "Mixed-filter-CC0",
+      "attribution_required": false,
+      "notes": "Always filter search explicitly to CC0 license."
+    },
+    {
+      "id": "google-fonts-pixel",
+      "name": "Google Fonts (Press Start 2P, Silkscreen, Pixelify Sans)",
+      "url": "https://fonts.google.com",
+      "types": [
+        "fonts-ui",
+        "fonts-retro"
+      ],
+      "license": "SIL-OFL",
+      "attribution_required": false,
+      "notes": "Self-host .woff2/.ttf for deterministic offline rendering."
+    }
+  ],
+  "antigravity_native_pipelines": [
+    {
+      "id": "nano-banana-2d",
+      "tool": "image-generator",
+      "use_case": "Concept art, key art, icons, parallax layers, UI panels, sprite sheets"
+    },
+    {
+      "id": "blender-mcp-3d",
+      "tool": "blender_blender MCP / headless Blender CLI",
+      "use_case": "Procedural 3D modeling, glTF (.glb) export, transparent EEVEE 2D sprite frame renders"
+    },
+    {
+      "id": "procedural-web-audio",
+      "tool": "templates/web-starter/src/core/sfx.ts (Web Audio / ZzFX-style)",
+      "use_case": "Zero-dependency retro/tactile SFX with pitch/volume randomization"
+    }
+  ]
+}

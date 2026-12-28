@@ -1,0 +1,59 @@
+# Patpat Game Studio — Studio Configuration (Single Source of Truth)
+schema_version: 1
+
+studio:
+  name: "Patpat Game Studio"
+  version: "1.0.0"
+  architecture: "cabal-8-deep-specialists"
+
+defaults:
+  engine: "web"             # web | godot | unity | unreal
+  rigor: "standard"         # minimal | standard | full
+  resolution: "1280x720"
+  fixed_timestep_hz: 60
+  max_heap_mb: 150
+  input_continuity_ms: 100
+  coyote_time_ms: 100
+  input_buffer_ms: 100
+  time_to_fun_max_s: 15
+  instant_restart_max_ms: 200
+  streamer_mode_supported: true
+
+engines:
+  web:
+    tier: 1
+    code_root: "src"
+    test_cmd: "npm test"
+    build_cmd: "npm run build"
+    visual_qa_cmd: "npx playwright test"
+  godot:
+    tier: 1
+    code_root: "src"
+    test_cmd: "godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gexit"
+    build_cmd: "godot --headless --import --quit"
+  unity:
+    tier: 2
+    code_root: "Assets"
+    test_cmd: "unity test"
+    build_cmd: "dotnet build"
+  unreal:
+    tier: 2
+    code_root: "Source"
+    test_cmd: "UnrealEditor-Cmd -ExecCmds='Automation RunTests Project;Quit' -unattended -NullRHI"
+    build_cmd: "UnrealBuildTool"
+
+gates:
+  order:
+    - concept
+    - prototype
+    - vertical-slice
+    - alpha
+    - beta
+    - gold
+  default_verification_status: "failing"
+  require_visual_evidence: true
+  require_cold_evaluator_for:
+    - vertical-slice
+    - alpha
+    - beta
+    - gold

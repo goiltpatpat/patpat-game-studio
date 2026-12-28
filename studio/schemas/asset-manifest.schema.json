@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PatpatAssetManifest",
+  "type": "object",
+  "required": ["schema_version", "slug", "assets"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "slug": { "type": "string", "minLength": 1 },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "path", "type", "license", "source", "budget_ok"],
+        "properties": {
+          "id": { "type": "string" },
+          "path": { "type": "string" },
+          "type": { "type": "string" },
+          "license": {
+            "type": "string",
+            "enum": [
+              "CC0",
+              "SIL-OFL",
+              "MIT",
+              "Original-AI",
+              "Original-Blender",
+              "Original-Procedural"
+            ]
+          },
+          "source": { "type": "string" },
+          "budget_ok": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+build/
+out/
+.vite/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Test & Temporary Artifacts
+test-results/
+playwright-report/
+.playwright/
+coverage/
+*.log
+
+# Engine Caches
+.godot/
+.import/
+Library/
+Temp/
+Obj/
+Logs/
+UserSettings/
+
+# OS & Local Overrides
+.DS_Store
+Thumbs.db
+studio.local.yaml
+.env
+.env.*

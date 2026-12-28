@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PatpatStudioState",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "slug",
+    "title",
+    "engine",
+    "rigor",
+    "current_milestone",
+    "cut_list"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "slug": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "engine": { "type": "string", "enum": ["web", "godot", "unity", "unreal"] },
+    "rigor": { "type": "string", "enum": ["minimal", "standard", "full"] },
+    "current_milestone": {
+      "type": "string",
+      "enum": ["concept", "prototype", "vertical-slice", "alpha", "beta", "gold"]
+    },
+    "blockout_locked": { "type": "boolean" },
+    "feature_frozen": { "type": "boolean" },
+    "content_locked": { "type": "boolean" },
+    "cut_list": { "type": "array", "items": { "type": "string" } }
+  }
+}

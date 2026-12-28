@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PatpatVerificationManifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "slug",
+    "criteria"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "milestone",
+          "description",
+          "status",
+          "requires_visual_evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "milestone": {
+            "type": "string",
+            "enum": [
+              "concept",
+              "prototype",
+              "vertical-slice",
+              "alpha",
+              "beta",
+              "gold"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "failing",
+              "passing"
+            ]
+          },
+          "requires_visual_evidence": {
+            "type": "boolean"
+          },
+          "evidence_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "command": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
