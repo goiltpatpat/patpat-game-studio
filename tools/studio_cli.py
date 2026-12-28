@@ -236,11 +236,13 @@ def cmd_validate(_args: argparse.Namespace) -> int:
         "templates/web-starter/src/core/input.ts",
         "templates/web-starter/src/core/i18n.ts",
         "templates/web-starter/src/core/telemetry.ts",
+        "templates/web-starter/src/core/pool.ts",
         "templates/web-starter/playwright.config.ts",
         "templates/web-starter/vitest.config.ts",
         "templates/web-starter/tests/sim.test.ts",
         "templates/web-starter/tests/fuzz.test.ts",
         "templates/web-starter/tests/e2e/smoke.spec.ts",
+        "tests/test_studio_cli.py",
     ]
     for rel in required_files:
         if not (ROOT / rel).is_file():
