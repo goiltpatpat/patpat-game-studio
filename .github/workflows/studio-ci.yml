@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   studio-governance:
-    name: Plugin Contracts, Staging & CLI Guardrails
+    name: Studio Governance & CLI Guardrails
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -34,7 +34,7 @@ jobs:
         run: python3 -m unittest discover -s tests -v
 
   starter-2d-qa:
-    name: Web 2D Starter TypeCheck, Vitest & Build
+    name: Web Starter TypeCheck, Vitest & 200-Seed Fuzzer
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -62,7 +62,7 @@ jobs:
       - run: npx tsc --noEmit && npm test && npm run build
 
   starter-e2e-visual:
-    name: Playwright SwiftShader E2E (2D + 3D 4-Shot 1280x720)
+    name: Playwright SwiftShader E2E (1280x720)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
