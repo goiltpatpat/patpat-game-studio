@@ -2,7 +2,7 @@
 
 <img src="assets/logo.png" alt="Patpat Game Studio Logo" width="112" height="112" />
 
-# PATPAT GAME STUDIO v2.1
+# PATPAT GAME STUDIO v2.2
 
 **Single-Command, Zero-Bloat AI Game Development Studio Plugin**  
 *Built for **Google Antigravity**, **Claude Code**, **OpenAI Codex**, **Cursor**, and **Agent Skills (`agentskills.io`)***
@@ -21,13 +21,13 @@
 
 ---
 
-## Why Patpat Game Studio v2.1?
+## Why Patpat Game Studio v2.2?
 
 Empirical research (*Anthropic: Harness Design*, *OpenAI: Harness Engineering*, *VIGA / BlenderGym*, and 2024–2026 persona-bloat studies) proves two things:
 1. **Heavy personas, always-on rules, and 20-command developer menus stifle creativity and degrade frontier reasoning.**
 2. **Solo builders self-praise mediocre prototypes unless paired with ruthless external verification and cold-context visual inspection.**
 
-**Patpat Game Studio v2.1** turns that insight into a **portable multi-host plugin** that works in **any folder or existing game repo**:
+**Patpat Game Studio v2.2** turns that insight into a **portable multi-host plugin** that works in **any folder or existing game repo**:
 
 - **One Command (`/game-studio` or `/patpat-game-studio`):** Zero always-on rules. Invoke once and the studio probes your repo & tools (`blender_blender`, Nano Banana `image-generator`, `unity`, `godot`, `playwright`), collaborates with 0–3 high-leverage creative taste questions, dynamically assembles only the specialists needed, and builds a real playable 2D or 3D game.
 - **Zero Creativity Suppression:** No forced platformer defaults on cozy sims, no 15-question forms, no persona fluff. A concise, user-editable `design/creative-brief.md` adapts live as you playtest and steer.

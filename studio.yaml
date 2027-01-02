@@ -3,7 +3,7 @@ schema_version: 2
 
 studio:
   name: "Patpat Game Studio"
-  version: "2.1.0"
+  version: "2.2.0"
   architecture: "single-command-elastic-plugin"
   entry_command: "/game-studio"
   alias_command: "/patpat-game-studio"

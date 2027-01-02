@@ -10,11 +10,14 @@ Zero-dependency Python 3.11+ stdlib core:
   2. `mesh`    — Pure-stdlib spec-compliant binary glTF 2.0 (.glb) generator for
                  articulated stylized 3D characters with baked `Idle`, `Run`, and `Jump`
                  keyframe animations (ground pivot y=0, +Y up / -Z forward) and 3D props.
-  3. `sfx`     — Pure-stdlib Transient + Body + Tail 16-bit 44.1kHz PCM `.wav`
+  3. `sprite`  — Pure-stdlib transparent RGBA 2D stylized chibi/creature sprite-sheet
+                 generator (`sheet.png`, `silhouette.png` audit strip, and `atlas.json`
+                 with negative-space silhouette coverage metrics).
+  4. `sfx`     — Pure-stdlib Transient + Body + Tail 16-bit 44.1kHz PCM `.wav`
                  procedural SFX synthesizer (8 presets + pentatonic pitch variants).
-  4. `bpy`     — Parametric Blender Python recipe emitter (isolated authoring tool,
+  5. `bpy`     — Parametric Blender Python recipe emitter (isolated authoring tool,
                  preserving the GPL tool vs MIT game-runtime firewall).
-  5. `inspect` — Zero-dependency binary .glb integrity, BIN chunk, animation & triangle
+  6. `inspect` — Zero-dependency binary .glb integrity, BIN chunk, animation & triangle
                  budget auditor with fail-closed --max-tris gate.
 """
 
@@ -63,6 +66,8 @@ SFX_PRESETS = (
     "ui-confirm",
     "footstep",
 )
+SPRITE_ARCHETYPES = ("chibi-knight", "chibi-mage", "chibi-ranger", "moss-slime")
+SPRITE_PALETTES = ("autumn", "forest", "starlight", "ember")
 TONAL_SFX_PRESETS = {"jump", "pickup", "ui-confirm"}
 PENTATONIC_SEMITONES = (0, 2, 4, 7, 9, 12)
 SFX_SAMPLE_RATE = 44100
@@ -166,6 +171,22 @@ def _write_png_rgb(path: Path, width: int, height: int, rgb_bytes: bytes) -> Non
     path.write_bytes(data)
 
 
+def _write_png_rgba(path: Path, width: int, height: int, rgba_bytes: bytes) -> None:
+    stride = width * 4
+    raw = bytearray((stride + 1) * height)
+    for y in range(height):
+        dst_off = y * (stride + 1)
+        raw[dst_off] = 0
+        src_off = y * stride
+        raw[dst_off + 1 : dst_off + 1 + stride] = rgba_bytes[src_off : src_off + stride]
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    idat = zlib.compress(bytes(raw), level=6)
+    data = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", idat) + _png_chunk(b"IEND", b"")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
 # ---------------------------------------------------------------------------
 # PBR Material Baker (Calibrated Dielectric/Metal Ranges + Scharr NormalGL + ORM)
 # ---------------------------------------------------------------------------
@@ -259,6 +280,7 @@ def forge_pbr_pack(
     seed: int = 1337,
     normal_strength: float = 2.6,
     write_preview: bool = True,
+    project_root: Path | None = None,
 ) -> dict:
     if preset not in MATERIAL_PRESETS:
         raise ValueError(f"Unknown material preset '{preset}'. Valid: {', '.join(MATERIAL_PRESETS)}")
@@ -349,14 +371,15 @@ def forge_pbr_pack(
             orm_rgb[p3 + 1] = r_byte
             orm_rgb[p3 + 2] = m_byte
 
+    proj = (project_root or out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    _write_png_rgb(out_dir / "albedo.png", size, size, bytes(albedos))
-    _write_png_rgb(out_dir / "normal.png", size, size, bytes(normals))
-    _write_png_rgb(out_dir / "roughness.png", size, size, bytes(rough_rgb))
-    _write_png_rgb(out_dir / "ao.png", size, size, bytes(ao_rgb))
-    _write_png_rgb(out_dir / "metalness.png", size, size, bytes(metal_rgb))
-    _write_png_rgb(out_dir / "orm.png", size, size, bytes(orm_rgb))
-    _write_png_rgb(out_dir / "height.png", size, size, bytes(height_rgb))
+    _write_png_rgb(_resolve_out(proj, str(out_dir / "albedo.png")), size, size, bytes(albedos))
+    _write_png_rgb(_resolve_out(proj, str(out_dir / "normal.png")), size, size, bytes(normals))
+    _write_png_rgb(_resolve_out(proj, str(out_dir / "roughness.png")), size, size, bytes(rough_rgb))
+    _write_png_rgb(_resolve_out(proj, str(out_dir / "ao.png")), size, size, bytes(ao_rgb))
+    _write_png_rgb(_resolve_out(proj, str(out_dir / "metalness.png")), size, size, bytes(metal_rgb))
+    _write_png_rgb(_resolve_out(proj, str(out_dir / "orm.png")), size, size, bytes(orm_rgb))
+    _write_png_rgb(_resolve_out(proj, str(out_dir / "height.png")), size, size, bytes(height_rgb))
 
     files = {
         "albedo": "albedo.png",
@@ -377,7 +400,7 @@ def forge_pbr_pack(
                 src_off = y * size * 3
                 dst_off = ((oy + y) * pw + ox) * 3
                 sheet[dst_off : dst_off + size * 3] = buf[src_off : src_off + size * 3]
-        _write_png_rgb(out_dir / "preview.png", pw, ph, bytes(sheet))
+        _write_png_rgb(_resolve_out(proj, str(out_dir / "preview.png")), pw, ph, bytes(sheet))
         files["preview"] = "preview.png"
 
     meta = {
@@ -391,7 +414,7 @@ def forge_pbr_pack(
         "license": "Original-Procedural",
         "files": files,
     }
-    (out_dir / "material.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    _resolve_out(proj, str(out_dir / "material.json")).write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return meta
 
 
@@ -764,7 +787,7 @@ def forge_glb_mesh(archetype: str, out_path: Path, seed: int = 1337, include_ani
         bin_blob.append(0)
 
     gltf_doc: dict = {
-        "asset": {"version": "2.0", "generator": "Patpat Game Studio Asset Forge v2.1"},
+        "asset": {"version": "2.0", "generator": "Patpat Game Studio Asset Forge v2.2"},
         "scene": 0,
         "scenes": [{"nodes": [root_idx]}],
         "nodes": nodes,
@@ -1014,7 +1037,8 @@ def forge_sfx_assets(
                 candidate = out_path.with_name(f"{out_path.stem}_v{v}.wav")
             fpath = _resolve_out(proj, str(candidate))
             nbytes = _write_wav_mono16(fpath, samples)
-            written.append({"preset": name, "variant": v, "path": str(fpath), "bytes": nbytes, "samples": len(samples)})
+            rel_path = fpath.relative_to(proj).as_posix()
+            written.append({"preset": name, "variant": v, "path": rel_path, "bytes": nbytes, "samples": len(samples)})
 
     if preset == "all":
         pack_json = _resolve_out(proj, str(out_path / "sfx-pack.json"))
@@ -1033,6 +1057,396 @@ def forge_sfx_assets(
             encoding="utf-8",
         )
     return {"preset": preset, "seed": seed, "variants": variants, "files": written}
+
+
+# ---------------------------------------------------------------------------
+# 2D Stylized Chibi / Creature Sprite-Sheet & Silhouette Audit Forge (RGBA PNG)
+# ---------------------------------------------------------------------------
+
+_SPRITE_COLORS: dict[str, dict[str, tuple[int, int, int]]] = {
+    "autumn": {
+        "ink": (42, 23, 20),
+        "skin": (255, 241, 226),
+        "hair": (164, 78, 45),
+        "hair_hi": (246, 184, 130),
+        "tunic": (247, 239, 225),
+        "cape": (217, 68, 54),
+        "hat": (92, 114, 60),
+        "accent": (245, 184, 65),
+        "weapon": (78, 224, 210),
+        "boot": (111, 67, 42),
+        "slime": (124, 194, 86),
+        "slime_hi": (196, 238, 146),
+    },
+    "forest": {
+        "ink": (34, 28, 24),
+        "skin": (255, 242, 228),
+        "hair": (122, 82, 48),
+        "hair_hi": (228, 188, 128),
+        "tunic": (232, 243, 229),
+        "cape": (47, 133, 90),
+        "hat": (47, 111, 78),
+        "accent": (246, 211, 101),
+        "weapon": (52, 211, 153),
+        "boot": (90, 58, 41),
+        "slime": (92, 186, 118),
+        "slime_hi": (176, 236, 192),
+    },
+    "starlight": {
+        "ink": (30, 22, 44),
+        "skin": (255, 240, 234),
+        "hair": (198, 212, 229),
+        "hair_hi": (255, 255, 255),
+        "tunic": (238, 242, 255),
+        "cape": (67, 56, 202),
+        "hat": (55, 48, 163),
+        "accent": (250, 204, 21),
+        "weapon": (56, 189, 248),
+        "boot": (59, 44, 89),
+        "slime": (132, 152, 238),
+        "slime_hi": (208, 220, 255),
+    },
+    "ember": {
+        "ink": (38, 18, 18),
+        "skin": (252, 236, 222),
+        "hair": (76, 59, 120),
+        "hair_hi": (196, 181, 253),
+        "tunic": (250, 232, 224),
+        "cape": (225, 58, 42),
+        "hat": (136, 36, 36),
+        "accent": (251, 191, 36),
+        "weapon": (251, 146, 60),
+        "boot": (74, 38, 30),
+        "slime": (238, 122, 72),
+        "slime_hi": (253, 210, 154),
+    },
+}
+
+
+class _SpriteCanvas:
+    def __init__(self, width: int, height: int) -> None:
+        self.w = width
+        self.h = height
+        self.buf = bytearray(width * height * 4)
+
+    def _blend(self, x: int, y: int, rgb: tuple[int, int, int], alpha: int = 255) -> None:
+        if x < 0 or y < 0 or x >= self.w or y >= self.h or alpha <= 0:
+            return
+        idx = (y * self.w + x) * 4
+        if alpha >= 255 or self.buf[idx + 3] == 0:
+            self.buf[idx] = rgb[0]
+            self.buf[idx + 1] = rgb[1]
+            self.buf[idx + 2] = rgb[2]
+            self.buf[idx + 3] = alpha
+            return
+        a = alpha / 255.0
+        inv = 1.0 - a
+        self.buf[idx] = int(rgb[0] * a + self.buf[idx] * inv)
+        self.buf[idx + 1] = int(rgb[1] * a + self.buf[idx + 1] * inv)
+        self.buf[idx + 2] = int(rgb[2] * a + self.buf[idx + 2] * inv)
+        self.buf[idx + 3] = min(255, int(alpha + self.buf[idx + 3] * inv))
+
+    def ellipse(self, cx: float, cy: float, rx: float, ry: float, rgb: tuple[int, int, int], alpha: int = 255) -> None:
+        if rx <= 0.2 or ry <= 0.2:
+            return
+        x0 = max(0, int(math.floor(cx - rx - 1)))
+        x1 = min(self.w - 1, int(math.ceil(cx + rx + 1)))
+        y0 = max(0, int(math.floor(cy - ry - 1)))
+        y1 = min(self.h - 1, int(math.ceil(cy + ry + 1)))
+        inv_rx = 1.0 / rx
+        inv_ry = 1.0 / ry
+        for py in range(y0, y1 + 1):
+            dy = (py + 0.5 - cy) * inv_ry
+            dy2 = dy * dy
+            for px in range(x0, x1 + 1):
+                dx = (px + 0.5 - cx) * inv_rx
+                if dx * dx + dy2 <= 1.0:
+                    self._blend(px, py, rgb, alpha)
+
+    def capsule(
+        self,
+        x0: float,
+        y0: float,
+        x1: float,
+        y1: float,
+        radius: float,
+        rgb: tuple[int, int, int],
+        alpha: int = 255,
+    ) -> None:
+        bx0 = max(0, int(math.floor(min(x0, x1) - radius - 1)))
+        bx1 = min(self.w - 1, int(math.ceil(max(x0, x1) + radius + 1)))
+        by0 = max(0, int(math.floor(min(y0, y1) - radius - 1)))
+        by1 = min(self.h - 1, int(math.ceil(max(y0, y1) + radius + 1)))
+        vx = x1 - x0
+        vy = y1 - y0
+        len2 = vx * vx + vy * vy
+        r2 = radius * radius
+        for py in range(by0, by1 + 1):
+            for px in range(bx0, bx1 + 1):
+                wx = px + 0.5 - x0
+                wy = py + 0.5 - y0
+                t = 0.0 if len2 < 1e-6 else max(0.0, min(1.0, (wx * vx + wy * vy) / len2))
+                dx = wx - vx * t
+                dy = wy - vy * t
+                if dx * dx + dy * dy <= r2:
+                    self._blend(px, py, rgb, alpha)
+
+    def apply_ink_outline(self, x0: int, y0: int, size: int, ink: tuple[int, int, int]) -> None:
+        orig = bytes(self.buf)
+        for fy in range(size):
+            py = y0 + fy
+            for fx in range(size):
+                px = x0 + fx
+                idx = (py * self.w + px) * 4
+                if orig[idx + 3] > 20:
+                    continue
+                hit = False
+                for oy in (-1, 0, 1):
+                    ny = py + oy
+                    if ny < y0 or ny >= y0 + size:
+                        continue
+                    for ox in (-1, 0, 1):
+                        nx = px + ox
+                        if nx < x0 or nx >= x0 + size:
+                            continue
+                        if orig[(ny * self.w + nx) * 4 + 3] > 180:
+                            hit = True
+                            break
+                    if hit:
+                        break
+                if hit:
+                    self._blend(px, py, ink, 255)
+
+
+def _draw_sprite_frame(
+    canvas: _SpriteCanvas,
+    s: int,
+    archetype: str,
+    pal: dict[str, tuple[int, int, int]],
+    anim: str,
+    frame_idx: int,
+) -> None:
+    phase = (frame_idx / 4.0) * math.tau
+    cx = s * 0.44
+    ground_y = s * 0.88
+    bob = math.sin(phase) * s * (0.018 if anim == "idle" else 0.026)
+    jump_lift = s * (0.075 if anim == "jump" and frame_idx in (1, 2) else (0.035 if anim == "jump" else 0.0))
+    stride = math.sin(phase) * s * (0.068 if anim == "run" else 0.0)
+    atk_swing = (frame_idx / 3.0) if anim == "attack" else 0.0
+
+    # Soft contact shadow strictly on ground_y
+    sh_scale = max(0.45, 1.0 - jump_lift / (s * 0.25))
+    canvas.ellipse(cx, ground_y + s * 0.02, s * 0.17 * sh_scale, s * 0.04 * sh_scale, pal["ink"], 72)
+
+    if archetype == "moss-slime":
+        sy = 1.0 + math.sin(phase) * 0.08 - (0.18 if anim == "attack" and frame_idx == 2 else 0.0)
+        sx = 1.0 / math.sqrt(max(0.65, sy))
+        by = ground_y - jump_lift - s * 0.18 * sy
+        canvas.ellipse(cx, by, s * 0.22 * sx, s * 0.18 * sy, pal["slime"])
+        canvas.ellipse(cx, by - s * 0.12 * sy, s * 0.125 * sx, s * 0.105 * sy, pal["slime"])
+        canvas.ellipse(cx - s * 0.07, by - s * 0.06, s * 0.048, s * 0.075, pal["slime_hi"], 190)
+        # Sprout leaf
+        canvas.capsule(cx, by - s * 0.19 * sy, cx + s * 0.095, by - s * 0.26 * sy, s * 0.036, pal["hat"])
+        # Glossy eyes
+        canvas.ellipse(cx - s * 0.07, by + s * 0.01, s * 0.028, s * 0.032, pal["ink"])
+        canvas.ellipse(cx + s * 0.07, by + s * 0.01, s * 0.028, s * 0.032, pal["ink"])
+        canvas.apply_ink_outline(0, 0, s, pal["ink"])
+        return
+
+    base_y = ground_y - jump_lift - abs(bob if anim == "run" else 0.0)
+    head_y = base_y - s * 0.44 + bob
+    torso_y = base_y - s * 0.22 + bob * 0.5
+
+    # Trailing cape behind body (negative space on trailing side)
+    cape_wave = math.sin(phase + 0.7) * s * 0.035
+    canvas.capsule(cx - s * 0.07, torso_y - s * 0.03, cx - s * 0.21, torso_y + s * 0.13 + cape_wave, s * 0.07, pal["cape"])
+    canvas.capsule(cx - s * 0.18, torso_y + s * 0.12 + cape_wave, cx - s * 0.23, torso_y + s * 0.16 + cape_wave, s * 0.026, pal["accent"])
+
+    # Legs & cuffed boots
+    canvas.capsule(cx - s * 0.055 - stride * 0.5, torso_y + s * 0.08, cx - s * 0.055 - stride, base_y - s * 0.04, s * 0.052, pal["boot"])
+    canvas.capsule(cx + s * 0.055 + stride * 0.5, torso_y + s * 0.08, cx + s * 0.055 + stride, base_y - s * 0.04, s * 0.052, pal["boot"])
+
+    # Tunic torso + belt + scarf
+    canvas.ellipse(cx, torso_y + s * 0.02, s * 0.11, s * 0.11, pal["tunic"])
+    canvas.capsule(cx - s * 0.095, torso_y + s * 0.06, cx + s * 0.095, torso_y + s * 0.06, s * 0.024, pal["boot"])
+    canvas.ellipse(cx, torso_y + s * 0.06, s * 0.03, s * 0.026, pal["accent"])
+    canvas.ellipse(cx, torso_y - s * 0.075, s * 0.12, s * 0.042, pal["cape"])
+
+    # 2.5-head Chibi Head + Hair + Specular Halo
+    canvas.ellipse(cx, head_y, s * 0.165, s * 0.155, pal["skin"])
+    canvas.ellipse(cx, head_y - s * 0.065, s * 0.185, s * 0.12, pal["hair"])
+    canvas.ellipse(cx - s * 0.14, head_y + s * 0.02, s * 0.055, s * 0.095, pal["hair"])
+    canvas.ellipse(cx + s * 0.14, head_y + s * 0.02, s * 0.052, s * 0.088, pal["hair"])
+    canvas.ellipse(cx, head_y - s * 0.10, s * 0.105, s * 0.028, pal["hair_hi"])
+    # Spring ahoge
+    canvas.capsule(cx - s * 0.02, head_y - s * 0.16, cx + s * 0.055, head_y - s * 0.22 + bob * 0.5, s * 0.024, pal["hair"])
+
+    # Glossy expressive Maple-style eyes (unobstructed!)
+    canvas.ellipse(cx - s * 0.048, head_y + s * 0.028, s * 0.03, s * 0.04, pal["ink"])
+    canvas.ellipse(cx + s * 0.065, head_y + s * 0.028, s * 0.03, s * 0.04, pal["ink"])
+    canvas.ellipse(cx - s * 0.055, head_y + s * 0.015, s * 0.012, s * 0.014, (255, 255, 255))
+    canvas.ellipse(cx + s * 0.058, head_y + s * 0.015, s * 0.012, s * 0.014, (255, 255, 255))
+
+    # Archetype headgear (kept cleanly inside cell margin [2, s-2])
+    if archetype == "chibi-mage":
+        canvas.ellipse(cx, head_y - s * 0.125, s * 0.21, s * 0.05, pal["hat"])
+        canvas.capsule(cx - s * 0.05, head_y - s * 0.14, cx + s * 0.06, head_y - s * 0.23, s * 0.058, pal["hat"])
+        canvas.ellipse(cx + s * 0.02, head_y - s * 0.135, s * 0.036, s * 0.026, pal["accent"])
+    elif archetype == "chibi-ranger":
+        canvas.ellipse(cx, head_y - s * 0.135, s * 0.15, s * 0.05, pal["accent"])
+        canvas.capsule(cx - s * 0.05, head_y - s * 0.17, cx - s * 0.10, head_y - s * 0.225, s * 0.028, pal["hat"])
+        canvas.capsule(cx + s * 0.05, head_y - s * 0.17, cx + s * 0.10, head_y - s * 0.225, s * 0.028, pal["hat"])
+    else:  # chibi-knight leaf beret
+        canvas.ellipse(cx - s * 0.01, head_y - s * 0.145, s * 0.18, s * 0.072, pal["hat"])
+        canvas.ellipse(cx + s * 0.13, head_y - s * 0.125, s * 0.05, s * 0.05, pal["cape"])
+
+    # Leading Arm & Outward-Separated Stylized Weapon (clear negative space outside face!)
+    hand_x = cx + s * 0.15
+    hand_y = torso_y + s * 0.02
+    canvas.capsule(cx + s * 0.085, torso_y - s * 0.02, hand_x, hand_y, s * 0.034, pal["tunic"])
+    canvas.ellipse(hand_x, hand_y, s * 0.034, s * 0.034, pal["boot"])
+
+    w_ang = -0.82 + atk_swing * 1.85 + math.sin(phase) * 0.05
+    w_len = s * (0.28 if archetype == "chibi-knight" else (0.26 if archetype == "chibi-mage" else 0.22))
+    tip_x = hand_x + math.cos(w_ang) * w_len
+    tip_y = hand_y + math.sin(w_ang) * w_len
+
+    if archetype == "chibi-mage":
+        canvas.capsule(hand_x, hand_y, tip_x, tip_y, s * 0.02, pal["boot"])
+        canvas.ellipse(tip_x, tip_y, s * 0.06, s * 0.06, pal["accent"])
+        canvas.ellipse(tip_x, tip_y, s * 0.028, s * 0.028, pal["weapon"])
+    elif archetype == "chibi-ranger":
+        canvas.capsule(hand_x, hand_y, tip_x, tip_y, s * 0.03, pal["weapon"])
+        # Twin offhand dagger on trailing side
+        canvas.capsule(cx - s * 0.13, torso_y + s * 0.02, cx - s * 0.24, torso_y - s * 0.09, s * 0.026, pal["weapon"])
+    else:  # chibi-knight crystal broadsword
+        canvas.capsule(hand_x, hand_y, tip_x, tip_y, s * 0.04, pal["weapon"])
+        canvas.ellipse(hand_x + math.cos(w_ang) * s * 0.045, hand_y + math.sin(w_ang) * s * 0.045, s * 0.055, s * 0.028, pal["accent"])
+
+    if anim == "attack" and frame_idx in (1, 2):
+        # Crisp bright slash gleam contained inside frame bounds
+        gx1 = min(s - 3.5, tip_x + s * 0.03)
+        canvas.capsule(tip_x, tip_y - s * 0.05, gx1, tip_y + s * 0.08, s * 0.022, pal["accent"], 210)
+
+    canvas.apply_ink_outline(0, 0, s, pal["ink"])
+
+
+def forge_sprite_sheet(
+    archetype: str,
+    palette: str,
+    out_dir: Path,
+    frame_size: int = 64,
+    seed: int = 1337,
+    project_root: Path | None = None,
+) -> dict:
+    if archetype not in SPRITE_ARCHETYPES:
+        raise ValueError(f"Unknown sprite archetype '{archetype}'. Valid: {', '.join(SPRITE_ARCHETYPES)}")
+    if palette not in SPRITE_PALETTES:
+        raise ValueError(f"Unknown sprite palette '{palette}'. Valid: {', '.join(SPRITE_PALETTES)}")
+    if frame_size < 32 or frame_size > 256:
+        raise ValueError(f"--frame-size must be between 32 and 256, got {frame_size}")
+
+    proj = (project_root or out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pal = _SPRITE_COLORS[palette]
+    anims = ("idle", "run", "jump", "attack")
+    cols = 4
+    rows = len(anims)
+    sheet_w = cols * frame_size
+    sheet_h = rows * frame_size
+    sheet_buf = bytearray(sheet_w * sheet_h * 4)
+
+    frame_metrics: list[dict] = []
+    for r, anim in enumerate(anims):
+        for c in range(cols):
+            ox = c * frame_size
+            oy = r * frame_size
+            # Render each frame in an isolated cell canvas -> 0% cross-frame bleed + 16x faster outline pass
+            cell = _SpriteCanvas(frame_size, frame_size)
+            _draw_sprite_frame(cell, frame_size, archetype, pal, anim, c)
+            opaque = 0
+            min_x, max_x = frame_size, -1
+            min_y, max_y = frame_size, -1
+            row_bytes = frame_size * 4
+            for fy in range(frame_size):
+                src_row = fy * row_bytes
+                dst_row = ((oy + fy) * sheet_w + ox) * 4
+                sheet_buf[dst_row : dst_row + row_bytes] = cell.buf[src_row : src_row + row_bytes]
+                for fx in range(frame_size):
+                    a = cell.buf[src_row + fx * 4 + 3]
+                    if a >= 180:
+                        opaque += 1
+                        if fx < min_x:
+                            min_x = fx
+                        if fx > max_x:
+                            max_x = fx
+                        if fy < min_y:
+                            min_y = fy
+                        if fy > max_y:
+                            max_y = fy
+            coverage = opaque / float(frame_size * frame_size)
+            frame_metrics.append(
+                {
+                    "anim": anim,
+                    "frame": c,
+                    "x": ox,
+                    "y": oy,
+                    "w": frame_size,
+                    "h": frame_size,
+                    "alpha_coverage": round(coverage, 4),
+                    "bbox": [min_x, min_y, max_x - min_x + 1, max_y - min_y + 1] if max_x >= min_x else [0, 0, 0, 0],
+                }
+            )
+
+    sheet_path = _resolve_out(proj, str(out_dir / "sheet.png"))
+    _write_png_rgba(sheet_path, sheet_w, sheet_h, bytes(sheet_buf))
+
+    # Build solid-black Silhouette Audit sheet on warm studio parchment (#FAF5EB)
+    sil_rgb = bytearray(sheet_w * sheet_h * 3)
+    for i in range(sheet_w * sheet_h):
+        a = sheet_buf[i * 4 + 3]
+        if a >= 180:
+            sil_rgb[i * 3 : i * 3 + 3] = b"\x16\x11\x10"
+        else:
+            sil_rgb[i * 3 : i * 3 + 3] = b"\xfa\xf5\xeb"
+    sil_path = _resolve_out(proj, str(out_dir / "silhouette.png"))
+    _write_png_rgb(sil_path, sheet_w, sheet_h, bytes(sil_rgb))
+
+    coverages = [m["alpha_coverage"] for m in frame_metrics]
+    atlas = {
+        "schema_version": 1,
+        "archetype": archetype,
+        "palette": palette,
+        "seed": seed,
+        "license": "Original-Procedural",
+        "sheet": "sheet.png",
+        "silhouette_audit": "silhouette.png",
+        "frame_size": frame_size,
+        "columns": cols,
+        "rows": rows,
+        "pivot": {"x": 0.44, "y": 0.88},
+        "animations": {
+            anim: {"row": idx, "frames": cols, "fps": 8 if anim == "idle" else 12}
+            for idx, anim in enumerate(anims)
+        },
+        "silhouette_metrics": {
+            "min_coverage": min(coverages),
+            "max_coverage": max(coverages),
+            "readable": all(0.08 <= c <= 0.65 for c in coverages),
+        },
+        "frames": frame_metrics,
+    }
+    atlas_path = _resolve_out(proj, str(out_dir / "atlas.json"))
+    atlas_path.write_text(json.dumps(atlas, indent=2) + "\n", encoding="utf-8")
+    return {
+        "archetype": archetype,
+        "palette": palette,
+        "width": sheet_w,
+        "height": sheet_h,
+        "frame_size": frame_size,
+        "sheet_bytes": sheet_path.stat().st_size,
+        "readable": atlas["silhouette_metrics"]["readable"],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1348,6 +1762,15 @@ def build_parser() -> argparse.ArgumentParser:
     pm.add_argument("--no-anim", action="store_true", help="Omit baked Idle/Run/Jump animations on character archetypes")
     pm.add_argument("--register", action="store_true")
 
+    psp = sub.add_parser("sprite", help="Generate 2D transparent RGBA stylized sprite sheet + silhouette audit + atlas.json")
+    psp.add_argument("--project", default=".")
+    psp.add_argument("--archetype", choices=SPRITE_ARCHETYPES, required=True)
+    psp.add_argument("--palette", choices=SPRITE_PALETTES, default="autumn")
+    psp.add_argument("--frame-size", type=int, default=64, help="Square frame size in pixels (32..256)")
+    psp.add_argument("--seed", type=int, default=1337)
+    psp.add_argument("--out", required=True, help="Output directory (inside --project)")
+    psp.add_argument("--register", action="store_true")
+
     ps = sub.add_parser("sfx", help="Synthesize offline 16-bit PCM .wav SFX (Transient+Body+Tail)")
     ps.add_argument("--project", default=".")
     ps.add_argument("--preset", choices=(*SFX_PRESETS, "all"), required=True)
@@ -1397,7 +1820,7 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.cmd == "pbr":
         proj = Path(args.project).expanduser().resolve()
         out_dir = _resolve_out(proj, args.out)
-        forge_pbr_pack(args.material, out_dir, args.size, args.seed, write_preview=not args.no_preview)
+        forge_pbr_pack(args.material, out_dir, args.size, args.seed, write_preview=not args.no_preview, project_root=proj)
         if args.register:
             rel = out_dir.relative_to(proj).as_posix()
             _register_asset(
@@ -1437,12 +1860,35 @@ def _dispatch(args: argparse.Namespace) -> int:
         )
         return 0
 
+    if args.cmd == "sprite":
+        proj = Path(args.project).expanduser().resolve()
+        out_dir = _resolve_out(proj, args.out)
+        info = forge_sprite_sheet(args.archetype, args.palette, out_dir, args.frame_size, args.seed, project_root=proj)
+        if args.register:
+            rel = out_dir.relative_to(proj).as_posix()
+            _register_asset(
+                proj,
+                {
+                    "id": f"sprite-{args.archetype}-{args.palette}-{args.seed}",
+                    "path": rel,
+                    "type": "2d-sprite-sheet",
+                    "license": "Original-Procedural",
+                    "source": "Patpat Game Studio 2D Sprite Forge",
+                    "budget_ok": info["readable"] and info["sheet_bytes"] <= 1_048_576,
+                },
+            )
+        print(
+            f"FORGED SPRITE ({args.archetype}/{args.palette}, {info['width']}x{info['height']}px, "
+            f"readable={info['readable']}) -> {out_dir}"
+        )
+        return 0
+
     if args.cmd == "sfx":
         proj = Path(args.project).expanduser().resolve()
         out_target = _resolve_out(proj, args.out)
         info = forge_sfx_assets(args.preset, out_target, args.seed, args.variants, project_root=proj, raw_out=args.out)
         if args.register:
-            reg_path = Path(info["files"][0]["path"]) if len(info["files"]) == 1 else out_target
+            reg_path = (proj / info["files"][0]["path"]) if len(info["files"]) == 1 else out_target
             rel = reg_path.resolve().relative_to(proj).as_posix()
             _register_asset(
                 proj,

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "player": {
+    "startX": 180,
+    "groundY": 540,
+    "minX": 24,
+    "maxX": 1256,
+    "moveSpeed": 320,
+    "jumpVelocity": -520,
+    "gravity": 1400,
+    "coyoteSeconds": 0.1,
+    "jumpBufferSeconds": 0.1
+  }
+}

@@ -1,3 +1,4 @@
+import tuning from '../data/tuning.json';
 import { getLaunchParams } from './core/hook';
 import { InputManager } from './core/input';
 import { ForgivenessTimer, JuiceController } from './core/juice';
@@ -15,8 +16,8 @@ const input = new InputManager();
 const juice = new JuiceController(new SeededRNG(seed ^ 0x9e3779b9));
 const audio = new ProceduralAudio(new SeededRNG(seed ^ 0x85ebca6b));
 const streamer = new StreamerModeController(false, 24);
-const coyote = new ForgivenessTimer(0.1);
-const jumpBuffer = new ForgivenessTimer(0.1);
+const coyote = new ForgivenessTimer(tuning.player.coyoteSeconds);
+const jumpBuffer = new ForgivenessTimer(tuning.player.jumpBufferSeconds);
 const state = createInitialState(scene, seed);
 
 let toggleStreamerQueued = false;

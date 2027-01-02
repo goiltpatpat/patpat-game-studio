@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Patpat Game Studio CLI v2.1 — Portable, zero-dependency Python 3.11+ CLI.
+Patpat Game Studio CLI v2.2 — Portable, zero-dependency Python 3.11+ CLI.
 
 Cleanly separates PLUGIN_ROOT (read-only templates, schemas, catalogs) from
 PROJECT_ROOT (--project <dir>, defaulting to standalone cwd or legacy games/<slug>).
@@ -66,6 +66,7 @@ APPROVED_LICENSES = {
     "Zlib",
     "Original-AI",
     "Original-Blender",
+    "Original-Generated",
     "Original-Procedural",
 }
 CHECKPOINT_IGNORED_DIRS = {
@@ -241,7 +242,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
     skills_count = len(list((PLUGIN_ROOT / "skills").glob("*/SKILL.md")))
     print(
-        f"VALIDATION PASSED: v2.1 multi-host plugin ({skills_count} skills, 4 host manifests, "
+        f"VALIDATION PASSED: v2.2 multi-host plugin ({skills_count} skills, 4 host manifests, "
         "read-only evaluator adapters, 2D+3D starters, catalogs, and schemas verified)."
     )
     return 0
@@ -249,7 +250,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 def cmd_status(args: argparse.Namespace) -> int:
     skills = list((PLUGIN_ROOT / "skills").glob("*/SKILL.md"))
-    print(f"Patpat Game Studio v2.1 | Entry: /game-studio | Skills: {len(skills)} | Plugin: {PLUGIN_ROOT}")
+    print(f"Patpat Game Studio v2.2 | Entry: /game-studio | Skills: {len(skills)} | Plugin: {PLUGIN_ROOT}")
 
     targets: list[Path] = []
     if args.project:
@@ -308,6 +309,9 @@ def cmd_init_game(args: argparse.Namespace) -> int:
     (game_dir / "design").mkdir(parents=True, exist_ok=True)
     (game_dir / "data").mkdir(parents=True, exist_ok=True)
     ev_dir.mkdir(parents=True, exist_ok=True)
+    gitkeep = ev_dir / ".gitkeep"
+    if not gitkeep.exists():
+        gitkeep.write_text("", encoding="utf-8")
 
     for tpl in ("creative-brief.md", "one-page-design.md", "art-bible.md"):
         src = PLUGIN_ROOT / "studio" / "templates" / tpl
@@ -361,7 +365,7 @@ def cmd_init_game(args: argparse.Namespace) -> int:
             {
                 "id": "prototype-visual-run",
                 "milestone": "prototype",
-                "description": "Playable build launched at 1280x720 with zero console errors and inspected screenshot(s).",
+                "description": "Playable build launched at 1280x720 with zero console errors and inspected screenshot(s) in qa/evidence/.",
                 "status": "failing",
                 "requires_visual_evidence": True,
                 "evidence_path": None,
@@ -652,7 +656,7 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="studio_cli.py", description="Patpat Game Studio v2.1 Portable CLI")
+    p = argparse.ArgumentParser(prog="studio_cli.py", description="Patpat Game Studio v2.2 Portable CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     pv = sub.add_parser("validate", help="Validate plugin manifests, starters, catalogs, and game manifests")
@@ -689,7 +693,7 @@ def build_parser() -> argparse.ArgumentParser:
     pc.add_argument("--label", default="pre-swarm", help="Checkpoint label")
     pc.set_defaults(func=cmd_checkpoint)
 
-    pf = sub.add_parser("forge", help="Run Patpat Asset, PBR, Audio & Character Forge (pbr|mesh|sfx|bpy|inspect)")
+    pf = sub.add_parser("forge", help="Run Patpat Asset, PBR, 2D Sprite, Audio & Character Forge (pbr|mesh|sprite|sfx|bpy|inspect)")
     pf.add_argument("forge_args", nargs=argparse.REMAINDER, help="Arguments forwarded to tools/asset_forge.py")
     pf.set_defaults(func=cmd_forge)
 
@@ -705,7 +709,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     t0 = time.perf_counter()
     proj = Path(args.project).expanduser().resolve() if args.project else Path.cwd().resolve()
 
-    plugin_version = "2.1.0"
+    plugin_version = "2.2.0"
     pj = PLUGIN_ROOT / "plugin.json"
     if pj.is_file():
         try:
@@ -850,7 +854,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         print(f"  Project : {proj} [{proj_state}] engines={detected_engines or ['none']}")
         print(f"  Ready   : {', '.join(avail_list) or 'none'}")
         print(f"  Missing : {', '.join(miss_list) or 'none'}")
-        print(f"  Forge   : offline PBR/GLB/SFX={'ready' if report['capabilities']['offline_forge'] else 'missing'} | web_build={report['capabilities']['web_build']}")
+        print(f"  Forge   : offline PBR/GLB/Sprite/SFX={'ready' if report['capabilities']['offline_forge'] else 'missing'} | web_build={report['capabilities']['web_build']}")
     return 0
 
 
