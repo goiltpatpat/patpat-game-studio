@@ -1,0 +1,36 @@
+{
+  "name": "patpat-game-studio",
+  "displayName": "Patpat Game Studio",
+  "version": "2.1.0",
+  "description": "Single-command AI-native 2D & 3D game development studio with dynamic elite specialist teams, closed-loop 3D/WebGPU/Blender pipelines, and deterministic visual QA.",
+  "logo": "assets/logo.png",
+  "author": {
+    "name": "Patpat Game Studio maintainers"
+  },
+  "homepage": "https://github.com/goiltpatpat/patpat-game-studio",
+  "repository": "https://github.com/goiltpatpat/patpat-game-studio",
+  "license": "MIT",
+  "keywords": [
+    "game-dev",
+    "3d-game",
+    "threejs",
+    "webgpu",
+    "godot",
+    "unity",
+    "blender",
+    "game-studio"
+  ],
+  "category": "developer-tools",
+  "tags": [
+    "game-dev",
+    "3d",
+    "creative",
+    "verification"
+  ],
+  "skills": "./skills/",
+  "agents": "./adapters/cursor/agents/",
+  "hooks": {
+    "version": 1,
+    "hooks": {}
+  }
+}

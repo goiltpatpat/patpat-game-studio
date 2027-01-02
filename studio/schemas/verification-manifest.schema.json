@@ -10,7 +10,10 @@
   "properties": {
     "schema_version": {
       "type": "integer",
-      "const": 1
+      "enum": [1, 2]
+    },
+    "cold_evaluator_passed": {
+      "type": "boolean"
     },
     "slug": {
       "type": "string",

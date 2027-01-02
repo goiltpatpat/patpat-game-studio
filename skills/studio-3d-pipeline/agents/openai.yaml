@@ -1,0 +1,6 @@
+interface:
+  display_name: "Studio 3D Pipeline"
+  short_description: "WebGPU/Three.js/TSL, Blender closed-loop 3D, AI 3D furnace, and glTF-Transform"
+  default_prompt: "Use $studio-3d-pipeline for 3D scene authoring, shaders, and asset optimization."
+policy:
+  allow_implicit_invocation: false

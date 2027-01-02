@@ -1,0 +1,6 @@
+interface:
+  display_name: "Studio Asset Forge"
+  short_description: "Built-in PBR material baker, binary .glb character/prop forge, and .glb budget auditor"
+  default_prompt: "Use $studio-asset-forge to generate seamless PBR materials, articulated 3D characters, and .glb assets."
+policy:
+  allow_implicit_invocation: false

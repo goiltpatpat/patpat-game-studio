@@ -4,7 +4,7 @@
   "type": "object",
   "required": ["schema_version", "slug", "assets"],
   "properties": {
-    "schema_version": { "type": "integer", "const": 1 },
+    "schema_version": { "type": "integer", "enum": [1, 2] },
     "slug": { "type": "string", "minLength": 1 },
     "assets": {
       "type": "array",
@@ -21,6 +21,10 @@
               "CC0",
               "SIL-OFL",
               "MIT",
+              "Apache-2.0",
+              "BSD-3-Clause",
+              "ISC",
+              "Zlib",
               "Original-AI",
               "Original-Blender",
               "Original-Procedural"

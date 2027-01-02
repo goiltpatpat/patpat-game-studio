@@ -1,0 +1,6 @@
+interface:
+  display_name: "Studio Game Craft"
+  short_description: "Game feel, procedural audio, level/PCG tooling, accessibility, and streamability"
+  default_prompt: "Use $studio-game-craft to tune gameplay feel, audio, levels, and accessibility."
+policy:
+  allow_implicit_invocation: false

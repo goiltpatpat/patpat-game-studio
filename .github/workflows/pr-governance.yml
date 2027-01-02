@@ -1,0 +1,32 @@
+name: PR Governance
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-governance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-governance:
+    name: PR Title (Conventional Commits)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR title format
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          title = os.environ.get("PR_TITLE", "").strip()
+          pattern = r"^(feat|fix|ci|docs|refactor|test|chore|perf|build|style)(\([a-z0-9_-]+\))?!?: .+"
+          if not re.match(pattern, title):
+              print(f"ERROR: PR title '{title}' must follow Conventional Commits", file=sys.stderr)
+              sys.exit(1)
+          print(f"PR TITLE VALID: {title}")
+          PY

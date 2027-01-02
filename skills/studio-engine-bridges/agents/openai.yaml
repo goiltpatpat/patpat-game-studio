@@ -1,0 +1,6 @@
+interface:
+  display_name: "Studio Engine Bridges"
+  short_description: "Web 2D/3D, Godot 4, Unity 6, Unreal 5, Bevy, and multiplayer/MMO architecture"
+  default_prompt: "Use $studio-engine-bridges to configure deterministic physics, ECS, and engine bridges."
+policy:
+  allow_implicit_invocation: false

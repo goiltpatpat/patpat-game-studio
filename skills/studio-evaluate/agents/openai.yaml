@@ -1,0 +1,6 @@
+interface:
+  display_name: "Studio Evaluator"
+  short_description: "Read-only cold-context skeptical game review contract"
+  default_prompt: "Use $studio-evaluate to perform a cold-context read-only quality review."
+policy:
+  allow_implicit_invocation: false

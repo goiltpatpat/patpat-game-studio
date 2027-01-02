@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
@@ -16,95 +16,68 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  pr-governance:
-    name: PR Title (Conventional Commits)
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Validate PR title format
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          python3 - <<'PY'
-          import os, re, sys
-          title = os.environ.get("PR_TITLE", "").strip()
-          pattern = r"^(feat|fix|ci|docs|refactor|test|chore|perf|build|style)(\([a-z0-9_-]+\))?!?: .+"
-          if not re.match(pattern, title):
-              print(f"ERROR: PR title '{title}' must follow Conventional Commits (e.g., 'feat(sim): add dash cancel')", file=sys.stderr)
-              sys.exit(1)
-          print(f"PR TITLE VALID: {title}")
-          PY
-
   studio-governance:
     name: Studio Governance & CLI Guardrails
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-
-      - name: Validate studio contracts & Tri-Host mirrors
+      - name: Validate multi-host plugin contracts & staging
         run: |
+          python3 scripts/validate_plugin.py
           python3 tools/studio_cli.py validate
-          python3 tools/studio_cli.py status
-
+          python3 scripts/stage_plugin.py --self-test
+          python3 scripts/stage_agent_plugin.py --self-test
       - name: Run CLI guardrail unittest suite
         run: python3 -m unittest discover -s tests -v
 
-  starter-kit-qa:
+  starter-2d-qa:
     name: Web Starter TypeCheck, Vitest & 200-Seed Fuzzer
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: templates/web-starter
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit && npm test && npm run build
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: TypeScript strict check
-        run: npx tsc --noEmit
-
-      - name: Run Vitest unit & 200-seed invariant fuzz suite
-        run: npm test
-
-      - name: Verify Vite production build
-        run: npm run build
+  starter-3d-qa:
+    name: Web 3D Starter TypeCheck, 200-Seed Tunneling Fuzz & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: templates/web-3d-starter
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit && npm test && npm run build
 
   starter-e2e-visual:
     name: Playwright SwiftShader E2E (1280x720)
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: templates/web-starter
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
-
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Run Playwright deterministic E2E & CDP heap budget test
-        run: npm run qa:visual
+      - name: Run 2D Starter Playwright E2E
+        working-directory: templates/web-starter
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run qa:visual
+      - name: Run 3D Starter Playwright 4-Shot Visual & Perf Budget E2E
+        working-directory: templates/web-3d-starter
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install chromium
+          npm run qa:visual

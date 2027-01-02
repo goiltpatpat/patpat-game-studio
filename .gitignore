@@ -10,6 +10,16 @@ out/
 __pycache__/
 *.py[cod]
 .venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Rust / Unreal Engine
+target/
+Intermediate/
+Saved/
+Binaries/
+DerivedDataCache/
 
 # Test & Temporary Artifacts
 test-results/
