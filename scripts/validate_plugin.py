@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-host plugin contract validator for Patpat Game Studio v2.1.
+"""Cross-host plugin contract validator for Patpat Game Studio v2.2.
 
 Verifies lockstep version parity across Antigravity, Claude Code, OpenAI Codex,
 and Cursor manifests, Agent Skills frontmatter compliance, Codex openai.yaml
@@ -116,9 +116,20 @@ def validate_root(root: Path) -> list[str]:
         versions[".codex-plugin/plugin.json"] = str(parsed[".codex-plugin/plugin.json"].get("version", ""))
     if ".cursor-plugin/plugin.json" in parsed:
         versions[".cursor-plugin/plugin.json"] = str(parsed[".cursor-plugin/plugin.json"].get("version", ""))
+    studio_yaml = root / "studio.yaml"
+    if studio_yaml.is_file():
+        m = re.search(r'^\s*version:\s*["\']?([0-9]+\.[0-9]+\.[0-9]+)["\']?', studio_yaml.read_text(encoding="utf-8"), re.M)
+        versions["studio.yaml"] = m.group(1) if m else ""
+    for starter_pkg in ("templates/web-starter/package.json", "templates/web-3d-starter/package.json"):
+        sp = root / starter_pkg
+        if sp.is_file():
+            try:
+                versions[starter_pkg] = str(json.loads(sp.read_text(encoding="utf-8")).get("version", ""))
+            except json.JSONDecodeError:
+                versions[starter_pkg] = ""
 
     distinct_versions = {v for v in versions.values() if v}
-    if len(distinct_versions) != 1 or len(versions) < 5:
+    if len(distinct_versions) != 1 or len(versions) < 8 or any(not v for v in versions.values()):
         errors.append(f"Version parity mismatch across manifests: {versions}")
 
     # 4. Zero always-on rule bloat check
@@ -185,6 +196,7 @@ def validate_root(root: Path) -> list[str]:
     for rel in (
         "tools/studio_cli.py",
         "tools/asset_forge.py",
+        "studio/studio-brain.md",
         "studio/craft-lexicon.md",
         "studio/tech-stack-catalog.json",
         "studio/assets-catalog.json",

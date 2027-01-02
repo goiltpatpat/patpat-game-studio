@@ -37,6 +37,12 @@ Obj/
 Logs/
 UserSettings/
 
+# Local Studio Prototypes & Playtest Games (keep plugin main branch clean)
+prototypes/*
+!prototypes/.gitkeep
+games/*
+!games/.gitkeep
+
 # OS & Local Overrides
 .DS_Store
 Thumbs.db

@@ -29,19 +29,24 @@ python3 <plugin_root>/tools/studio_cli.py forge mesh --project . \
   --archetype <stylized-biped|hero-bot|armored-knight|chamfer-platform|crystal-shard|beacon-sentinel|pine-tree|crate> \
   --seed 1337 --out assets/models/hero.glb --register
 
-# 3. Synthesize offline 16-bit 44.1kHz PCM .wav SFX (Transient+Body+Tail, 8 presets + pentatonic variants)
+# 3. Generate transparent RGBA 2D chibi/creature sprite sheet + automated Silhouette Audit + atlas.json
+python3 <plugin_root>/tools/studio_cli.py forge sprite --project . \
+  --archetype <chibi-knight|chibi-mage|chibi-ranger|moss-slime> \
+  --palette <autumn|forest|starlight|ember> --frame-size 64 --seed 1337 --out public/sprites/hero --register
+
+# 4. Synthesize offline 16-bit 44.1kHz PCM .wav SFX (write to public/audio so Vite bundles & sfx.ts auto-loads!)
 python3 <plugin_root>/tools/studio_cli.py forge sfx --project . \
   --preset <jump|dash|land|pickup|hit|explosion|ui-confirm|footstep|all> \
-  --seed 1337 --variants 3 --out assets/audio --register
+  --seed 1337 --variants 1 --out public/audio --register
 
-# 4. Emit isolated parametric Blender bpy recipe (optionally run headless with --run when `blender` is installed)
+# 5. Emit isolated parametric Blender bpy recipe (optionally run headless with --run when `blender` is installed)
 python3 <plugin_root>/tools/studio_cli.py forge bpy --project . \
   --archetype hero-bot --seed 1337 --out scripts/bpy/hero.py --glb assets/models/hero.glb
 
-# 5. Zero-dependency binary .glb integrity, animation & triangle budget audit (fail-closed)
+# 6. Zero-dependency binary .glb integrity, animation & triangle budget audit (fail-closed)
 python3 <plugin_root>/tools/studio_cli.py forge inspect assets/models/hero.glb --max-tris 15000
 ```
-- **Visual QA on Forged PBR:** Always inspect `preview.png` (2×2 `[albedo | normalGL] / [ORM | height]`) via `read_file` to verify clean tiling, normal relief, and dielectric value balance.
+- **Visual QA on Forged Assets:** Always inspect `preview.png` (PBR 2×2) or `sheet.png` + `silhouette.png` (2D sprites) via `read_file` to verify clean tiling, normal relief, and negative-space silhouette readability.
 
 ### Tier 2 — Production Look-Dev, CC0 APIs & External Ecosystem
 Consult `<plugin_root>/studio/tech-stack-catalog.json` & `assets-catalog.json`:

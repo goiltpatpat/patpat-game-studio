@@ -10,7 +10,7 @@ Read `<plugin_root>/studio/craft-lexicon.md` (Sections 2–4) for exact lighting
 
 ## 1. Web 3D & Shader Architecture
 
-- **Primary Stack:** `mrdoob/three.js` (`WebGPURenderer` with WebGL2 fallback + **TSL `NodeMaterial`**) and `boytchev/tsl-textures` (MIT) for zero-VRAM procedural PBR. Use `pmndrs/react-three-fiber` + `drei` + `postprocessing` when declarative scene swarming benefits the project.
+- **Primary Stack & Custom-Engine Freedom:** Default to `mrdoob/three.js` (`WebGPURenderer` + **TSL `NodeMaterial`**) and `boytchev/tsl-textures` (MIT) for zero-VRAM procedural PBR. Frontier models (Grok 5, Gemini, Claude, Codex) are equally free to write **bespoke raw WebGPU/WGSL/WebGL2 engines**, instanced geometry compilers, or **structured-data world synthesizers** (GeoJSON/DEM heightmaps/blueprints -> playable 3D worlds) whenever bypassing wrappers yields superior visual density or frame pacing.
 - **Anti-Shimmer & Material Calibration Rules:**
   - Calibrate dielectric albedo to `sRGB 40–235` (never `#000000` / `#FFFFFF`), modulate roughness `±0.08–0.20` with toroidal noise, pack glTF maps as **ORM (`R=AO, G=Roughness, B=Metalness`)** + **OpenGL `+Y` Normal**.
   - Always attach `PMREMGenerator` IBL (`scene.environment`) + ACES/AgX Filmic tonemapping so metals and bevels never render as dead plastic.

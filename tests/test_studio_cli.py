@@ -366,6 +366,88 @@ class StudioPluginAndCliTests(unittest.TestCase):
             for tool_key in ("python3", "git", "node", "npm", "npx", "playwright", "blender", "godot", "unity", "cargo", "gltf-transform", "butler"):
                 self.assertIn(tool_key, report["tools"])
 
+    def test_v22_sprite_forge_relative_sfx_and_web_starter_scaffolding(self) -> None:
+        import struct
+
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "maple-v22"
+            res = run_cli("init-game", "--project", str(proj), "--engine", "web")
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertTrue((proj / "data" / "tuning.json").is_file())
+            self.assertTrue((proj / "qa" / "evidence" / ".gitkeep").is_file())
+
+            # 1. Offline 2D Stylized Sprite Sheet + Silhouette Audit + Atlas JSON
+            sp_res = run_cli(
+                "forge", "sprite",
+                "--project", str(proj),
+                "--archetype", "chibi-knight",
+                "--palette", "autumn",
+                "--frame-size", "64",
+                "--seed", "2026",
+                "--out", "public/sprites/hero",
+                "--register",
+            )
+            self.assertEqual(sp_res.returncode, 0, sp_res.stdout + sp_res.stderr)
+            sheet_raw = (proj / "public/sprites/hero/sheet.png").read_bytes()
+            self.assertTrue(sheet_raw.startswith(b"\x89PNG\r\n\x1a\n"))
+            # Verify RGBA (color type 6) and 256x256 dimensions (4x4 frames of 64px)
+            w, h, bit_depth, color_type = struct.unpack(">IIBB", sheet_raw[16:26])
+            self.assertEqual((w, h, bit_depth, color_type), (256, 256, 8, 6))
+            self.assertTrue((proj / "public/sprites/hero/silhouette.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+            atlas = json.loads((proj / "public/sprites/hero/atlas.json").read_text(encoding="utf-8"))
+            self.assertEqual(set(atlas["animations"].keys()), {"idle", "run", "jump", "attack"})
+            self.assertTrue(atlas["silhouette_metrics"]["readable"])
+
+            # Path-escape containment & derived-file symlink guard for sprite forge
+            self.assertEqual(
+                run_cli("forge", "sprite", "--project", str(proj), "--archetype", "moss-slime", "--out", "../escape").returncode,
+                1,
+            )
+            outside_png = Path(tmp) / "outside_sprite.png"
+            sym_dir = proj / "public" / "sprites" / "sym_trap"
+            sym_dir.mkdir(parents=True, exist_ok=True)
+            (sym_dir / "sheet.png").symlink_to(outside_png)
+            self.assertEqual(
+                run_cli("forge", "sprite", "--project", str(proj), "--archetype", "chibi-knight", "--out", "public/sprites/sym_trap").returncode,
+                1,
+            )
+            self.assertFalse(outside_png.exists())
+
+            # Verify all 4 archetypes render cleanly with zero cross-frame border bleed
+            for arch in ("chibi-knight", "chibi-mage", "chibi-ranger", "moss-slime"):
+                out_rel = f"public/sprites/{arch}"
+                r = run_cli("forge", "sprite", "--project", str(proj), "--archetype", arch, "--frame-size", "64", "--out", out_rel)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                a_doc = json.loads((proj / out_rel / "atlas.json").read_text(encoding="utf-8"))
+                self.assertTrue(a_doc["silhouette_metrics"]["readable"], f"{arch} silhouette unreadable")
+                for fm in a_doc["frames"]:
+                    bx, by, bw, bh = fm["bbox"]
+                    self.assertGreaterEqual(bx, 1, f"{arch} {fm['anim']}[{fm['frame']}] touches left cell border")
+                    self.assertGreaterEqual(by, 1, f"{arch} {fm['anim']}[{fm['frame']}] touches top cell border")
+                    self.assertLessEqual(bx + bw, 63, f"{arch} {fm['anim']}[{fm['frame']}] touches right cell border")
+                    self.assertLessEqual(by + bh, 63, f"{arch} {fm['anim']}[{fm['frame']}] touches bottom cell border")
+
+            # 2. SFX pack writes clean project-relative POSIX paths (zero machine-local absolute paths)
+            sfx_res = run_cli(
+                "forge", "sfx",
+                "--project", str(proj),
+                "--preset", "all",
+                "--variants", "1",
+                "--seed", "2026",
+                "--out", "public/audio",
+                "--register",
+            )
+            self.assertEqual(sfx_res.returncode, 0, sfx_res.stdout + sfx_res.stderr)
+            pack = json.loads((proj / "public/audio/sfx-pack.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(pack["files"]), 8)
+            for item in pack["files"]:
+                self.assertFalse(Path(item["path"]).is_absolute(), f"Absolute path leaked in sfx-pack.json: {item['path']}")
+                self.assertTrue(item["path"].startswith("public/audio/"))
+                self.assertTrue((proj / item["path"]).is_file())
+
+            # Registered assets pass manifest validation
+            self.assertEqual(run_cli("validate", "--project", str(proj)).returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

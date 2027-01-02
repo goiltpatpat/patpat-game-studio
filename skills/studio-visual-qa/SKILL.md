@@ -14,9 +14,9 @@ A build pass is **never** proof a game plays or looks right. Every criterion sta
 2. **200-Seed Invariant & 3D Tunneling Fuzzer (`tests/fuzz.test.ts`):** Hammer random/adversarial inputs across 200+ seeds asserting zero `NaN`/`Infinity`, zero arena/floor tunneling, accurate `supportY` grounding on platforms, and zero soft-locks.
 3. **Headless Balance Gym (Roguelike / Economy / Escalation Games):** Run 100–200 fast headless seeded bot runs verifying non-flat difficulty escalation and fair win/fail pacing before manual feel tuning.
 
-## Layer 2 — Playwright `1280x720` Run-and-Observe
+## Layer 2 — Playwright `1280x720` Run-and-Observe (Production-Bundle First)
 
-Launch deterministically at `/?manual=1&scene=play&seed=1337` (Vulkan/EGL GPU when available; deterministic SwiftShader `--use-gl=angle --use-angle=swiftshader` in CI).
+Prefer inspecting the freshly built production bundle (`npm run build && npx vite preview`) at `/?manual=1&scene=play&seed=1337` so stale dev-server HMR caches (especially on WSL/NTFS) never mask edits. Use Vulkan/EGL GPU when available or deterministic SwiftShader (`--use-gl=angle --use-angle=swiftshader`) in CI.
 
 ### Mandatory 4-Shot 3D Diagnostic Contact Sheet
 Drive `window.game.camera.setPreset(...)` into `<project>/qa/evidence/`:
@@ -33,8 +33,8 @@ Drive `window.game.camera.setPreset(...)` into `<project>/qa/evidence/`:
   - Pairwise distinct screenshot buffers across all 4 camera presets.
 
 ### 5-Point Visual Craft Critique (`read_file` on Every Shot)
-1. **Silhouette & Value Hierarchy:** Instant figure-ground separation (`>= 20–30%` luminance delta); zero raw floating primitive blobs.
+1. **Silhouette & Negative-Space Separation:** Instant figure-ground separation (`>= 20–30%` luminance delta); idle weapons/shields must project into clean negative space—never occluding eyes/expressions or disappearing inside the torso silhouette. Zero raw floating primitive blobs.
 2. **PBR & Lighting:** Real texture/normal/roughness breakup + IBL reflections + directional shadows; **auto-FAIL debug `GridHelper` as floor art**.
 3. **Contact Grounding:** Soft blob shadow anchored directly on `supportY` (floor *and* elevated platforms).
 4. **Geometry & Motion Clarity:** Zero clipping, stretched UVs, z-fighting, or sub-pixel texture crawl.
-5. **Anti-AI-UI-Slop HUD:** Sharp game-native plates legible at 50% downscale; zero SaaS-card clutter or overlapping text.
+5. **Anti-AI-UI-Slop HUD & Callout Spacing:** Sharp game-native plates legible at 50% downscale; stagger multi-hit damage numbers (`>= 1.2×` font height) and place dark contrast backing behind bright-sky callouts; zero SaaS-card clutter or overlapping text.

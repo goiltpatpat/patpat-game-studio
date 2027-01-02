@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "patpat-game-studio",
   "displayName": "Patpat Game Studio",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Single-command AI-native 2D & 3D game development studio with dynamic elite specialist teams, closed-loop 3D/WebGPU/Blender pipelines, and deterministic visual QA.",
   "logo": "assets/logo.png",
   "author": {

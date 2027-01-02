@@ -2,6 +2,7 @@
  * Pure, headless-testable game simulation (zero DOM/Canvas coupling).
  * Imported identically by main.ts, sim.test.ts, and fuzz.test.ts.
  */
+import tuning from '../data/tuning.json';
 import type { ActionState } from './core/input';
 import { ForgivenessTimer, JuiceController } from './core/juice';
 import { SeededRNG } from './core/rng';
@@ -29,15 +30,15 @@ export function createInitialState(scene: string, seed: number): GameState {
     seed,
     seedCode: formatSeedCode(seed),
     rngCheck: simRng.next(),
-    player: { x: 180, y: 540, vx: 0, vy: 0, grounded: true },
+    player: { x: tuning.player.startX, y: tuning.player.groundY, vx: 0, vy: 0, grounded: true },
     score: 0,
     events: [],
   };
 }
 
 export function resetSimulation(state: GameState, tick: number): void {
-  state.player.x = 180;
-  state.player.y = 540;
+  state.player.x = tuning.player.startX;
+  state.player.y = tuning.player.groundY;
   state.player.vx = 0;
   state.player.vy = 0;
   state.player.grounded = true;
@@ -74,24 +75,24 @@ export function stepSimulation(
   }
   jumpBuffer.tick(dt);
 
-  state.player.vx = actions.moveX * 320;
+  state.player.vx = actions.moveX * tuning.player.moveSpeed;
   let jumped = false;
   if (jumpBuffer.active && coyote.active) {
     jumpBuffer.consume();
     coyote.consume();
-    state.player.vy = -520;
+    state.player.vy = tuning.player.jumpVelocity;
     state.player.grounded = false;
     juice.triggerShake(4);
     state.events.push({ type: 'jump', tick });
     jumped = true;
   }
 
-  state.player.vy += 1400 * dt;
-  state.player.x = Math.max(24, Math.min(1256, state.player.x + state.player.vx * dt));
+  state.player.vy += tuning.player.gravity * dt;
+  state.player.x = Math.max(tuning.player.minX, Math.min(tuning.player.maxX, state.player.x + state.player.vx * dt));
   state.player.y += state.player.vy * dt;
 
-  if (state.player.y >= 540) {
-    state.player.y = 540;
+  if (state.player.y >= tuning.player.groundY) {
+    state.player.y = tuning.player.groundY;
     state.player.vy = 0;
     state.player.grounded = true;
   }

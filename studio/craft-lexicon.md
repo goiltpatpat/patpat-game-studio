@@ -44,7 +44,7 @@
 *Lineage: David Rosen (*Overgrowth*), Disney 12 Principles in 3D.*
 
 - **Proportion Ratios by Camera:** Heroic 3rd-person `5–6` heads (broadened shoulders/hands/weapon); Isometric/Top-down/Chibi `2–4` heads so focal silhouettes survive steep angles.
-- **70 / 20 / 10 Form Budget:** `70%` primary silhouette mass, `20%` secondary limbs/pauldrons/cape, `10%` tertiary rivets/trim clustered around focal joints — leave clean **rest areas**.
+- **70 / 20 / 10 Form Budget & Negative-Space Separation:** `70%` primary silhouette mass, `20%` secondary limbs/pauldrons/cape, `10%` tertiary rivets/trim clustered around focal joints — leave clean **rest areas**. Angle idle weapons, wands, and shields outward into clean negative space so they never cross facial expressions or collapse into the torso silhouette in a solid-black Silhouette Audit.
 - **Velocity-Driven Procedural Gait:** Advance `stridePhase` proportional to ground speed (`speed * dt / strideLength`), layering double-frequency pelvic bob (`sin(2 * phase)`), lateral sway, opposite arm/leg counter-swing, and 2-bone Foot IK (eliminates foot-sliding).
 - **Acceleration Pitch, Turn Banking & Secondary Spring Motion:** Pitch torso forward into velocity, bank inward on turns, drive capes/antennae/tails via damped spring/Verlet follow-through, and preserve mass during squash-and-stretch (`sx = sz = 1 / sqrt(sy)`).
 
@@ -58,7 +58,8 @@
 - **Sightlines, "Weenies" & Spatial Affordances:** Anchor Macro/Meso/Micro landmarks along camera sightlines; use light pools, rails, and wear paths as leading lines.
 - **Engineered Uncertainty & Clutch Escalation:** Pair clear risk-reward forks (greed vs. extraction, skip-vs-farm) with exponential escalation and **funny, readable failure** that makes players immediately think *"I can beat that on the next run."*
 - **One Authored Surprise / Systemic Toy:** Include at least one deliberate multi-purpose physics/rule collision or mischievous detail so the world feels authored by a clever mind—not averaged from a dataset.
-- **Anti-AI-UI-Slop & Chat-Readable HUD:** Reject generic SaaS web cards (bloated rounded pills, heavy drop shadows, gratuitous neon borders, tiny hover tooltips). Use game-native hairline/sharp geometry, high-contrast typography legible at 50% stream downscale, and diegetic cues.
+- **Anti-AI-UI-Slop, Ascending Combat Callouts & Chat-Readable HUD:** Reject generic SaaS web cards (bloated rounded pills, heavy drop shadows, gratuitous neon borders, tiny hover tooltips). Use game-native hairline/sharp geometry, high-contrast backing plates over bright skies, vertically staggered multi-hit damage ladders (`>= 1.2×` font height), and diegetic cues legible at 50% stream downscale.
+- **Data-Driven World Synthesis (Frontier Scale):** Compile structured spatial data (LDtk JSON, heightmaps, GeoJSON/blueprints, or parametric grammars) directly into deterministic playable worlds rather than hand-placing monotonous repeated slabs.
 
 ---
 
