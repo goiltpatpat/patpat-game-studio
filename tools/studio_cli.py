@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """
-Patpat Game Studio CLI — Cross-platform Python 3 stdlib studio validator,
-game scaffolder, Tri-Host mirror syncer, status dashboard, pre-swarm checkpoint/plan
-guardrail, and Default-FAIL milestone gate enforcer.
+Patpat Game Studio CLI v2.1 — Portable, zero-dependency Python 3.11+ CLI.
+
+Cleanly separates PLUGIN_ROOT (read-only templates, schemas, catalogs) from
+PROJECT_ROOT (--project <dir>, defaulting to standalone cwd or legacy games/<slug>).
+Works identically whether run from the repository or from a global plugin install
+on Antigravity, Claude Code, OpenAI Codex, or Cursor.
 """
 
 from __future__ import annotations
@@ -11,34 +14,56 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import posixpath
 import re
 import shutil
 import subprocess
 import sys
-import tomllib
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _validate_plugin_bundle(root: Path) -> list[str]:
+    """Run full multi-host validator when available, or self-contained portable check."""
+    validator_path = root / "scripts" / "validate_plugin.py"
+    if validator_path.is_file():
+        if str(validator_path.parent) not in sys.path:
+            sys.path.insert(0, str(validator_path.parent))
+        from validate_plugin import validate_root
+
+        return list(validate_root(root))
+
+    errors: list[str] = []
+    manifest_path = root / "plugin.json"
+    if not manifest_path.is_file():
+        errors.append("Missing plugin.json")
+    else:
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if not manifest.get("name") or not manifest.get("version"):
+                errors.append("plugin.json missing required 'name' or 'version'")
+        except json.JSONDecodeError as exc:
+            errors.append(f"Invalid JSON in plugin.json: {exc}")
+    if not (root / "skills" / "game-studio" / "SKILL.md").is_file():
+        errors.append("Missing skills/game-studio/SKILL.md")
+    return errors
+
 MILESTONES = ("concept", "prototype", "vertical-slice", "alpha", "beta", "gold")
 COLD_EVALUATOR_MILESTONES = {"vertical-slice", "alpha", "beta", "gold"}
-VALID_ENGINES = {"web", "godot", "unity", "unreal"}
+VALID_ENGINES = {"web-3d", "web", "godot", "unity", "unreal", "bevy"}
 VALID_RIGORS = {"minimal", "standard", "full"}
-CORE_AGENTS = {
-    "studio-producer",
-    "game-designer",
-    "gameplay-engineer",
-    "tech-artist",
-    "audio-juice-engineer",
-    "level-narrative-designer",
-    "qa-playtest-engineer",
-    "studio-evaluator",
-}
 APPROVED_LICENSES = {
     "CC0",
     "SIL-OFL",
     "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
     "Original-AI",
     "Original-Blender",
     "Original-Procedural",
@@ -63,113 +88,56 @@ CHECKPOINT_IGNORED_DIRS = {
     "Saved",
     "Binaries",
     "DerivedDataCache",
+    "target",
     "test-results",
     "playwright-report",
     ".playwright",
     "coverage",
 }
-CHECKPOINT_STAT_ONLY_BYTES = 10 * 1024 * 1024  # 10 MB streaming/stat threshold
+CHECKPOINT_STAT_ONLY_BYTES = 10 * 1024 * 1024
 SLUG_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
 
 
 def _validate_slug(slug: str) -> str | None:
     cleaned = slug.strip().lower()
-    if not SLUG_RE.fullmatch(cleaned):
-        return None
-    return cleaned
+    return cleaned if SLUG_RE.fullmatch(cleaned) else None
 
 
-def parse_frontmatter(path: Path) -> dict[str, str]:
-    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    if not text.startswith("---\n"):
-        return {}
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        return {}
-    fm: dict[str, str] = {}
-    for line in text[4:end].splitlines():
-        if ":" in line:
-            k, v = line.split(":", 1)
-            fm[k.strip()] = v.strip().strip('"').strip("'")
-    return fm
+def _resolve_target(
+    slug_arg: str | None, project_arg: str | None
+) -> tuple[str | None, Path | None, Path | None, str | None]:
+    """Return (slug, game_dir, evidence_root, error)."""
+    if project_arg:
+        proj_dir = Path(project_arg).expanduser().resolve()
+        slug = _validate_slug(slug_arg) if slug_arg else _validate_slug(proj_dir.name)
+        if not slug:
+            slug = "game-project"
+        return slug, proj_dir, (proj_dir / "qa" / "evidence").resolve(), None
 
+    if slug_arg:
+        slug = _validate_slug(slug_arg)
+        if not slug:
+            return None, None, None, f"invalid game slug '{slug_arg}'"
+        game_dir = (PLUGIN_ROOT / "games" / slug).resolve()
+        ev_root = (PLUGIN_ROOT / "production" / "qa" / "evidence" / slug).resolve()
+        return slug, game_dir, ev_root, None
 
-def _strip_frontmatter(text: str) -> str:
-    norm = text.replace("\r\n", "\n")
-    if norm.startswith("---\n"):
-        end = norm.find("\n---\n", 4)
-        if end != -1:
-            return norm[end + 5 :].strip()
-    return norm.strip()
-
-
-def _toml_basic_str(value: str) -> str:
-    return json.dumps(value, ensure_ascii=False)
-
-
-def _render_claude_agent(agent_md: Path) -> str:
-    raw = agent_md.read_text(encoding="utf-8")
-    fm = parse_frontmatter(agent_md)
-    body = _strip_frontmatter(raw)
-    name = fm.get("name", agent_md.stem)
-    role = fm.get("role", name)
-    domain = fm.get("domain", "general")
-    scope = fm.get("mutation_scope", "scoped")
-    desc = f"{role} ({domain}; scope: {scope})."
-    is_readonly = scope.strip().lower() == "read-only"
-    tools_block = "tools:\n  - Read\n  - Glob\n  - Grep\n" if is_readonly else ""
-    return (
-        f"---\n"
-        f"name: {json.dumps(name, ensure_ascii=False)}\n"
-        f"description: {json.dumps(desc, ensure_ascii=False)}\n"
-        f"{tools_block}"
-        f"---\n\n"
-        f"<!-- Generated by `python3 tools/studio_cli.py sync-hosts` from `.agents/agents/{agent_md.name}`. Do not edit directly. -->\n\n"
-        f"{body}\n"
-    )
-
-
-def _render_codex_agent(agent_md: Path) -> str:
-    raw = agent_md.read_text(encoding="utf-8")
-    fm = parse_frontmatter(agent_md)
-    body = _strip_frontmatter(raw)
-    name = fm.get("name", agent_md.stem)
-    role = fm.get("role", name)
-    domain = fm.get("domain", "general")
-    scope = fm.get("mutation_scope", "scoped")
-    desc = f"{role} ({domain}; scope: {scope})."
-    is_readonly = scope.strip().lower() == "read-only"
-    sandbox_mode = "read-only" if is_readonly else "workspace-write"
-    return (
-        f"# Generated by `python3 tools/studio_cli.py sync-hosts` from `.agents/agents/{agent_md.name}`. Do not edit directly.\n"
-        f"name = {_toml_basic_str(name)}\n"
-        f"description = {_toml_basic_str(desc)}\n"
-        f"sandbox_mode = {_toml_basic_str(sandbox_mode)}\n"
-        f"developer_instructions = {_toml_basic_str(body)}\n"
-    )
-
-
-def _tree_snapshot(base: Path) -> dict[str, bytes]:
-    if not base.is_dir():
-        return {}
-    snap: dict[str, bytes] = {}
-    for f in sorted(base.rglob("*")):
-        if f.is_file():
-            snap[f.relative_to(base).as_posix()] = f.read_bytes()
-    return snap
+    # Default to current working directory as standalone project
+    cwd = Path.cwd().resolve()
+    slug = _validate_slug(cwd.name) or "game-project"
+    return slug, cwd, (cwd / "qa" / "evidence").resolve(), None
 
 
 def _validate_game_manifests(game_dir: Path, errors: list[str]) -> None:
     slug = game_dir.name
-    # 1. studio-state.json
     state_path = game_dir / "studio-state.json"
     if not state_path.is_file():
         errors.append(f"Game '{slug}' missing studio-state.json")
     else:
         try:
             st = json.loads(state_path.read_text(encoding="utf-8"))
-            if st.get("schema_version") != 1:
-                errors.append(f"Game '{slug}' studio-state.json schema_version must be 1")
+            if st.get("schema_version") not in (1, 2):
+                errors.append(f"Game '{slug}' studio-state.json schema_version must be 1 or 2")
             if st.get("engine") not in VALID_ENGINES:
                 errors.append(f"Game '{slug}' studio-state.json invalid engine '{st.get('engine')}'")
             if st.get("rigor") not in VALID_RIGORS:
@@ -179,16 +147,15 @@ def _validate_game_manifests(game_dir: Path, errors: list[str]) -> None:
             if not isinstance(st.get("cut_list"), list):
                 errors.append(f"Game '{slug}' studio-state.json missing list 'cut_list'")
         except json.JSONDecodeError as exc:
-            errors.append(f"Invalid JSON in games/{slug}/studio-state.json: {exc}")
+            errors.append(f"Invalid JSON in {state_path}: {exc}")
 
-    # 2. verification-manifest.json
     ver_path = game_dir / "verification-manifest.json"
     if not ver_path.is_file():
         errors.append(f"Game '{slug}' missing verification-manifest.json")
     else:
         try:
             vm = json.loads(ver_path.read_text(encoding="utf-8"))
-            if vm.get("schema_version") != 1 or not isinstance(vm.get("criteria"), list):
+            if vm.get("schema_version") not in (1, 2) or not isinstance(vm.get("criteria"), list):
                 errors.append(f"Game '{slug}' verification-manifest.json missing schema_version/criteria")
             else:
                 for c in vm["criteria"]:
@@ -197,9 +164,8 @@ def _validate_game_manifests(game_dir: Path, errors: list[str]) -> None:
                     if c.get("status") not in {"failing", "passing"}:
                         errors.append(f"Game '{slug}' criterion '{c.get('id')}' invalid status '{c.get('status')}'")
         except json.JSONDecodeError as exc:
-            errors.append(f"Invalid JSON in games/{slug}/verification-manifest.json: {exc}")
+            errors.append(f"Invalid JSON in {ver_path}: {exc}")
 
-    # 3. asset-manifest.json
     asset_path = game_dir / "asset-manifest.json"
     if not asset_path.is_file():
         errors.append(f"Game '{slug}' missing asset-manifest.json")
@@ -214,157 +180,55 @@ def _validate_game_manifests(game_dir: Path, errors: list[str]) -> None:
                 if not isinstance(asset.get("budget_ok"), bool):
                     errors.append(f"Game '{slug}' asset '{asset.get('id')}' missing boolean 'budget_ok'")
         except json.JSONDecodeError as exc:
-            errors.append(f"Invalid JSON in games/{slug}/asset-manifest.json: {exc}")
+            errors.append(f"Invalid JSON in {asset_path}: {exc}")
 
 
-def cmd_validate(_args: argparse.Namespace) -> int:
-    errors: list[str] = []
+def cmd_validate(args: argparse.Namespace) -> int:
+    errors: list[str] = _validate_plugin_bundle(PLUGIN_ROOT)
 
-    required_files = [
-        "AGENTS.md",
-        "CLAUDE.md",
-        "README.md",
-        "studio.yaml",
-        ".gitignore",
-        "studio/assets-catalog.json",
-        "studio/schemas/studio-state.schema.json",
-        "studio/schemas/verification-manifest.schema.json",
-        "studio/schemas/asset-manifest.schema.json",
-        "studio/templates/one-page-design.md",
-        "studio/templates/art-bible.md",
-        "studio/templates/accessibility-checklist.md",
-        "studio/templates/streamability-checklist.md",
-        "studio/templates/release-checklist.md",
-        "templates/web-starter/src/sim.ts",
-        "templates/web-starter/src/core/rng.ts",
-        "templates/web-starter/src/core/loop.ts",
-        "templates/web-starter/src/core/hook.ts",
-        "templates/web-starter/src/core/juice.ts",
-        "templates/web-starter/src/core/sfx.ts",
-        "templates/web-starter/src/core/streamer.ts",
-        "templates/web-starter/src/core/save.ts",
-        "templates/web-starter/src/core/input.ts",
-        "templates/web-starter/src/core/i18n.ts",
-        "templates/web-starter/src/core/telemetry.ts",
-        "templates/web-starter/src/core/pool.ts",
-        "templates/web-starter/playwright.config.ts",
-        "templates/web-starter/vitest.config.ts",
-        "templates/web-starter/tests/sim.test.ts",
-        "templates/web-starter/tests/fuzz.test.ts",
-        "templates/web-starter/tests/e2e/smoke.spec.ts",
-        "tests/test_studio_cli.py",
-    ]
-    for rel in required_files:
-        if not (ROOT / rel).is_file():
-            errors.append(f"Missing required studio file: {rel}")
-
-    # Structural guard: ban unseeded Math.random() calls in starter simulation/core code (ignoring comments)
-    starter_src = ROOT / "templates" / "web-starter" / "src"
-    if starter_src.is_dir():
+    # Ban unseeded Math.random() in both 2D and 3D starter simulation/core code
+    for starter_name in ("web-starter", "web-3d-starter"):
+        starter_src = PLUGIN_ROOT / "templates" / starter_name / "src"
+        if not starter_src.is_dir():
+            errors.append(f"Missing starter source dir: templates/{starter_name}/src")
+            continue
         for ts_file in sorted(starter_src.rglob("*.ts")):
             for line in ts_file.read_text(encoding="utf-8").splitlines():
                 stripped = line.lstrip()
                 if stripped.startswith(("//", "/*", "*")):
                     continue
                 if "Math.random(" in stripped:
-                    errors.append(f"Unseeded Math.random() forbidden in {ts_file.relative_to(ROOT)}")
+                    errors.append(f"Unseeded Math.random() forbidden in {ts_file.relative_to(PLUGIN_ROOT)}")
                     break
 
     # Validate JSON files
-    for json_path in [
-        ROOT / "studio/assets-catalog.json",
-        ROOT / "studio/schemas/studio-state.schema.json",
-        ROOT / "studio/schemas/verification-manifest.schema.json",
-        ROOT / "studio/schemas/asset-manifest.schema.json",
-        ROOT / "templates/web-starter/package.json",
-        ROOT / "templates/web-starter/tsconfig.json",
-    ]:
-        if json_path.is_file():
+    for json_rel in (
+        "studio/tech-stack-catalog.json",
+        "studio/assets-catalog.json",
+        "studio/schemas/studio-state.schema.json",
+        "studio/schemas/verification-manifest.schema.json",
+        "studio/schemas/asset-manifest.schema.json",
+        "templates/web-starter/package.json",
+        "templates/web-3d-starter/package.json",
+    ):
+        p = PLUGIN_ROOT / json_rel
+        if not p.is_file():
+            errors.append(f"Missing required JSON file: {json_rel}")
+        else:
             try:
-                json.loads(json_path.read_text(encoding="utf-8"))
+                json.loads(p.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
-                errors.append(f"Invalid JSON in {json_path.relative_to(ROOT)}: {exc}")
+                errors.append(f"Invalid JSON in {json_rel}: {exc}")
 
-    # Validate agents (8 Core Cabal specialists required; unlimited dynamic specialists supported)
-    agents = sorted((ROOT / ".agents/agents").glob("*.md"))
-    found_agent_names = {a.stem for a in agents}
-    missing_core = sorted(CORE_AGENTS - found_agent_names)
-    if missing_core:
-        errors.append(f"Missing required Core Cabal agent(s): {', '.join(missing_core)}")
-    for agent in agents:
-        fm = parse_frontmatter(agent)
-        for key in ("name", "role", "domain", "mutation_scope"):
-            if not fm.get(key):
-                errors.append(f"Agent {agent.name} missing frontmatter key '{key}'")
+    # Validate target standalone project if passed, plus any monorepo games/
+    if args.project:
+        proj_dir = Path(args.project).expanduser().resolve()
+        if proj_dir.is_dir():
+            _validate_game_manifests(proj_dir, errors)
+        else:
+            errors.append(f"Project directory not found: {proj_dir}")
 
-    # Validate skills
-    skills = sorted((ROOT / ".agents/skills").glob("*/SKILL.md"))
-    if len(skills) < 10:
-        errors.append(f"Expected at least 10 studio skills, found {len(skills)}")
-    for skill in skills:
-        fm = parse_frontmatter(skill)
-        expected_name = skill.parent.name
-        if fm.get("name") != expected_name:
-            errors.append(f"Skill {skill.relative_to(ROOT)} frontmatter name '{fm.get('name')}' != dir '{expected_name}'")
-        if not fm.get("description"):
-            errors.append(f"Skill {skill.relative_to(ROOT)} missing frontmatter 'description'")
-
-    # Validate rules
-    rules = sorted((ROOT / ".agents/rules").glob("*.md"))
-    if len(rules) < 4:
-        errors.append(f"Expected at least 4 studio rules, found {len(rules)}")
-    for rule in rules:
-        fm = parse_frontmatter(rule)
-        if fm.get("trigger") not in {"always_on", "model_decision", "glob"}:
-            errors.append(f"Rule {rule.name} has invalid/missing trigger '{fm.get('trigger')}'")
-        if not fm.get("description"):
-            errors.append(f"Rule {rule.name} missing description")
-
-    # Validate Tri-Host mirrors (.claude/agents, .claude/skills, .claude/rules, .codex/agents) byte-for-byte
-    claude_agents_dir = ROOT / ".claude" / "agents"
-    claude_skills_dir = ROOT / ".claude" / "skills"
-    claude_rules_dir = ROOT / ".claude" / "rules"
-    codex_agents_dir = ROOT / ".codex" / "agents"
-
-    claude_agents = sorted(claude_agents_dir.glob("*.md")) if claude_agents_dir.is_dir() else []
-    claude_rules = sorted(claude_rules_dir.glob("*.md")) if claude_rules_dir.is_dir() else []
-    codex_agents = sorted(codex_agents_dir.glob("*.toml")) if codex_agents_dir.is_dir() else []
-
-    if [p.name for p in claude_agents] != [p.name for p in agents]:
-        errors.append("Claude Code agents mirror out of sync (run: python3 tools/studio_cli.py sync-hosts)")
-    else:
-        for src in agents:
-            dst = claude_agents_dir / src.name
-            if dst.read_text(encoding="utf-8") != _render_claude_agent(src):
-                errors.append(f"Claude Code agent mirror drift in .claude/agents/{src.name} (run sync-hosts)")
-
-    if _tree_snapshot(claude_skills_dir) != _tree_snapshot(ROOT / ".agents" / "skills"):
-        errors.append("Claude Code skills tree out of sync with .agents/skills (run: python3 tools/studio_cli.py sync-hosts)")
-
-    if [p.name for p in claude_rules] != [p.name for p in rules]:
-        errors.append("Claude Code rules mirror out of sync (run: python3 tools/studio_cli.py sync-hosts)")
-    else:
-        for src in rules:
-            dst = claude_rules_dir / src.name
-            if dst.read_bytes() != src.read_bytes():
-                errors.append(f"Claude Code rule mirror drift in .claude/rules/{src.name} (run sync-hosts)")
-
-    if [p.stem for p in codex_agents] != [p.stem for p in agents]:
-        errors.append("Codex agents mirror out of sync (run: python3 tools/studio_cli.py sync-hosts)")
-    else:
-        for src in agents:
-            dst = codex_agents_dir / f"{src.stem}.toml"
-            text = dst.read_text(encoding="utf-8")
-            if text != _render_codex_agent(src):
-                errors.append(f"Codex agent mirror drift in .codex/agents/{dst.name} (run sync-hosts)")
-            else:
-                try:
-                    tomllib.loads(text)
-                except tomllib.TOMLDecodeError as exc:
-                    errors.append(f"Invalid TOML in .codex/agents/{dst.name}: {exc}")
-
-    # Validate any scaffolded games
-    games_dir = ROOT / "games"
+    games_dir = PLUGIN_ROOT / "games"
     if games_dir.is_dir():
         for game_dir in sorted(p for p in games_dir.iterdir() if p.is_dir()):
             _validate_game_manifests(game_dir, errors)
@@ -375,26 +239,34 @@ def cmd_validate(_args: argparse.Namespace) -> int:
             print(f"  - {err}")
         return 1
 
+    skills_count = len(list((PLUGIN_ROOT / "skills").glob("*/SKILL.md")))
     print(
-        f"VALIDATION PASSED: {len(agents)} agents, {len(skills)} skills, "
-        f"{len(rules)} rules, Tri-Host mirrors, schemas, catalog, templates, and starter kit verified."
+        f"VALIDATION PASSED: v2.1 multi-host plugin ({skills_count} skills, 4 host manifests, "
+        "read-only evaluator adapters, 2D+3D starters, catalogs, and schemas verified)."
     )
     return 0
 
 
-def cmd_status(_args: argparse.Namespace) -> int:
-    agents = list((ROOT / ".agents/agents").glob("*.md"))
-    skills = list((ROOT / ".agents/skills").glob("*/SKILL.md"))
-    rules = list((ROOT / ".agents/rules").glob("*.md"))
-    print(f"Patpat Game Studio | Agents: {len(agents)} | Skills: {len(skills)} | Rules: {len(rules)}")
+def cmd_status(args: argparse.Namespace) -> int:
+    skills = list((PLUGIN_ROOT / "skills").glob("*/SKILL.md"))
+    print(f"Patpat Game Studio v2.1 | Entry: /game-studio | Skills: {len(skills)} | Plugin: {PLUGIN_ROOT}")
 
-    games_dir = ROOT / "games"
-    games = sorted(p for p in games_dir.iterdir() if p.is_dir()) if games_dir.is_dir() else []
-    if not games:
-        print("Active Games: none (run: python3 tools/studio_cli.py init-game <slug> --engine web)")
+    targets: list[Path] = []
+    if args.project:
+        targets.append(Path(args.project).expanduser().resolve())
+    else:
+        cwd = Path.cwd().resolve()
+        if (cwd / "studio-state.json").is_file():
+            targets.append(cwd)
+        games_dir = PLUGIN_ROOT / "games"
+        if games_dir.is_dir():
+            targets.extend(sorted(p for p in games_dir.iterdir() if p.is_dir()))
+
+    if not targets:
+        print("Active Games: none (run: /game-studio or studio_cli.py init-game --project . --engine web-3d)")
         return 0
 
-    for g in games:
+    for g in targets:
         state_path = g / "studio-state.json"
         ver_path = g / "verification-manifest.json"
         state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {}
@@ -403,39 +275,54 @@ def cmd_status(_args: argparse.Namespace) -> int:
         passing = sum(1 for c in criteria if c.get("status") == "passing")
         print(
             f"  - {g.name} ({state.get('engine', '?')}) | Milestone: {state.get('current_milestone', '?')} "
-            f"| Criteria: {passing}/{len(criteria)} passing"
+            f"| Criteria: {passing}/{len(criteria)} passing | Path: {g}"
         )
     return 0
 
 
 def cmd_init_game(args: argparse.Namespace) -> int:
-    slug = _validate_slug(args.slug)
-    if not slug:
-        print(f"Invalid game slug '{args.slug}'. Use lowercase letters, digits, hyphens, or underscores.")
-        return 1
-
-    game_dir = ROOT / "games" / slug
-    if game_dir.exists():
-        print(f"Game directory already exists: {game_dir.relative_to(ROOT)}")
-        return 1
+    if args.project:
+        game_dir = Path(args.project).expanduser().resolve()
+        slug = _validate_slug(args.slug) if args.slug else (_validate_slug(game_dir.name) or "game-project")
+        ev_dir = game_dir / "qa" / "evidence"
+        if (game_dir / "studio-state.json").exists():
+            print(f"Game already initialized at: {game_dir}")
+            return 1
+    else:
+        if not args.slug:
+            print("Provide a game slug or --project <dir>.")
+            return 1
+        slug = _validate_slug(args.slug)
+        if not slug:
+            print(f"Invalid game slug '{args.slug}'. Use lowercase letters, digits, hyphens, or underscores.")
+            return 1
+        game_dir = PLUGIN_ROOT / "games" / slug
+        ev_dir = PLUGIN_ROOT / "production" / "qa" / "evidence" / slug
+        if game_dir.exists():
+            print(f"Game directory already exists: {game_dir}")
+            return 1
 
     title = args.title or slug.replace("-", " ").replace("_", " ").title()
     engine = args.engine
 
-    (game_dir / "design").mkdir(parents=True)
-    (game_dir / "data").mkdir(parents=True)
-    (ROOT / "production" / "qa" / "evidence" / slug).mkdir(parents=True, exist_ok=True)
+    (game_dir / "design").mkdir(parents=True, exist_ok=True)
+    (game_dir / "data").mkdir(parents=True, exist_ok=True)
+    ev_dir.mkdir(parents=True, exist_ok=True)
 
-    for tpl in ("one-page-design.md", "art-bible.md"):
-        src = ROOT / "studio" / "templates" / tpl
-        text = src.read_text(encoding="utf-8").replace("<Game Title>", title)
-        (game_dir / "design" / tpl).write_text(text, encoding="utf-8")
+    for tpl in ("creative-brief.md", "one-page-design.md", "art-bible.md"):
+        src = PLUGIN_ROOT / "studio" / "templates" / tpl
+        if src.is_file():
+            dst = game_dir / "design" / tpl
+            if not dst.exists():
+                dst.write_text(src.read_text(encoding="utf-8").replace("<Game Title>", title), encoding="utf-8")
 
-    if engine == "web":
-        shutil.copytree(ROOT / "templates" / "web-starter", game_dir, dirs_exist_ok=True)
+    if engine in ("web", "web-3d"):
+        starter_dir = PLUGIN_ROOT / "templates" / ("web-3d-starter" if engine == "web-3d" else "web-starter")
+        ignore = shutil.ignore_patterns("node_modules", "dist", "test-results", "playwright-report", ".vite")
+        shutil.copytree(starter_dir, game_dir, dirs_exist_ok=True, ignore=ignore)
 
     studio_state = {
-        "schema_version": 1,
+        "schema_version": 2,
         "slug": slug,
         "title": title,
         "engine": engine,
@@ -449,14 +336,14 @@ def cmd_init_game(args: argparse.Namespace) -> int:
     (game_dir / "studio-state.json").write_text(json.dumps(studio_state, indent=2) + "\n", encoding="utf-8")
 
     verification_manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "slug": slug,
         "cold_evaluator_passed": False,
         "criteria": [
             {
-                "id": "concept-one-pager",
+                "id": "concept-brief",
                 "milestone": "concept",
-                "description": "One-Page Design completed with Core Loop, Feel Invariants, and Kill Criteria.",
+                "description": "Living Creative Brief / One-Page Design completed with Core Loop and Visual/Audio Direction.",
                 "status": "failing",
                 "requires_visual_evidence": False,
                 "evidence_path": None,
@@ -465,7 +352,7 @@ def cmd_init_game(args: argparse.Namespace) -> int:
             {
                 "id": "prototype-sim-tests",
                 "milestone": "prototype",
-                "description": "Deterministic fixed-timestep simulation tests pass with exit code 0.",
+                "description": "Deterministic fixed-timestep simulation and fuzz tests pass with exit code 0.",
                 "status": "failing",
                 "requires_visual_evidence": False,
                 "evidence_path": None,
@@ -474,7 +361,7 @@ def cmd_init_game(args: argparse.Namespace) -> int:
             {
                 "id": "prototype-visual-run",
                 "milestone": "prototype",
-                "description": "Greybox core loop launched at 1280x720 with zero console errors and inspected screenshot.",
+                "description": "Playable build launched at 1280x720 with zero console errors and inspected screenshot(s).",
                 "status": "failing",
                 "requires_visual_evidence": True,
                 "evidence_path": None,
@@ -483,7 +370,7 @@ def cmd_init_game(args: argparse.Namespace) -> int:
             {
                 "id": "vertical-slice-quality",
                 "milestone": "vertical-slice",
-                "description": "End-to-end slice meets Art Bible, Juice Stack, Audio, and Cold-Context Evaluator review.",
+                "description": "End-to-end slice meets Art Direction, Juice/Audio, Perf Budgets, and Cold Evaluator review.",
                 "status": "failing",
                 "requires_visual_evidence": True,
                 "evidence_path": None,
@@ -523,7 +410,7 @@ def cmd_init_game(args: argparse.Namespace) -> int:
     )
 
     asset_manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "slug": slug,
         "assets": (
             [
@@ -534,43 +421,57 @@ def cmd_init_game(args: argparse.Namespace) -> int:
                     "license": "Original-Procedural",
                     "source": "Patpat Game Studio Procedural Web Audio",
                     "budget_ok": True,
-                }
+                },
+                *(
+                    [
+                        {
+                            "id": "procedural-pbr-and-character-forge",
+                            "path": "src/forge/index.ts",
+                            "type": "pbr-and-character-forge",
+                            "license": "Original-Procedural",
+                            "source": "Patpat Game Studio Runtime Forge Engine",
+                            "budget_ok": True,
+                        }
+                    ]
+                    if engine == "web-3d"
+                    else []
+                ),
             ]
-            if engine == "web"
+            if engine in ("web", "web-3d")
             else []
         ),
     }
     (game_dir / "asset-manifest.json").write_text(json.dumps(asset_manifest, indent=2) + "\n", encoding="utf-8")
 
-    print(f"Initialized game '{slug}' ({engine}) at {game_dir.relative_to(ROOT)}")
+    print(f"Initialized game '{slug}' ({engine}) at {game_dir}")
     return 0
 
 
 def cmd_gate_check(args: argparse.Namespace) -> int:
-    slug = _validate_slug(args.slug)
-    if not slug:
-        print(f"GATE CHECK FAILED: invalid game slug '{args.slug}'")
-        return 1
     target = args.milestone
     if target not in MILESTONES:
         print(f"Unknown milestone '{target}'. Valid: {', '.join(MILESTONES)}")
         return 1
 
-    game_dir = ROOT / "games" / slug
+    slug, game_dir, expected_ev_root, err = _resolve_target(args.slug, args.project)
+    if err or not game_dir or not expected_ev_root:
+        print(f"GATE CHECK FAILED: {err}")
+        return 1
+
     ver_path = game_dir / "verification-manifest.json"
     if not ver_path.is_file():
-        print(f"Missing verification-manifest.json for game '{slug}'")
+        print(f"Missing verification-manifest.json in {game_dir}")
         return 1
 
     manifest = json.loads(ver_path.read_text(encoding="utf-8"))
     target_idx = MILESTONES.index(target)
     required_milestones = list(MILESTONES[: target_idx + 1])
     required_set = set(required_milestones)
-    expected_ev_root = (ROOT / "production" / "qa" / "evidence" / slug).resolve()
 
     failures: list[str] = []
     seen_milestones: set[str] = set()
     checked = 0
+    base_for_rel = game_dir if args.project or not args.slug else PLUGIN_ROOT
 
     for c in manifest.get("criteria", []):
         m = c.get("milestone")
@@ -587,10 +488,10 @@ def cmd_gate_check(args: argparse.Namespace) -> int:
             if not ev or not isinstance(ev, str):
                 failures.append(f"[{m}] {cid}: requires_visual_evidence=true but evidence_path is empty")
             else:
-                ev_candidate = (ROOT / ev).resolve() if not Path(ev).is_absolute() else Path(ev).resolve()
+                ev_candidate = Path(ev).resolve() if Path(ev).is_absolute() else (base_for_rel / ev).resolve()
                 if not ev_candidate.is_relative_to(expected_ev_root):
                     failures.append(
-                        f"[{m}] {cid}: evidence_path '{ev}' must reside inside production/qa/evidence/{slug}/"
+                        f"[{m}] {cid}: evidence_path '{ev}' must reside inside {expected_ev_root}"
                     )
                 elif not ev_candidate.is_file() or ev_candidate.stat().st_size == 0:
                     failures.append(f"[{m}] {cid}: non-empty evidence file not found at '{ev}'")
@@ -638,10 +539,9 @@ def _paths_overlap(a: str, b: str) -> bool:
 
 
 def cmd_swarm_plan(args: argparse.Namespace) -> int:
-    """Mechanically verify that parallel subagent slices have zero overlapping file/dir ownership."""
-    slug = _validate_slug(args.slug)
-    if not slug:
-        print(f"SWARM PLAN FAILED: invalid game slug '{args.slug}'")
+    slug, _, _, err = _resolve_target(args.slug, args.project)
+    if err or not slug:
+        print(f"SWARM PLAN FAILED: {err}")
         return 1
 
     slices: list[tuple[str, list[str]]] = []
@@ -696,14 +596,12 @@ def cmd_swarm_plan(args: argparse.Namespace) -> int:
 
 
 def cmd_checkpoint(args: argparse.Namespace) -> int:
-    """Create a scalable pre-swarm SHA-256 snapshot receipt using pruned os.walk & streaming digests."""
-    slug = _validate_slug(args.slug)
-    if not slug:
-        print(f"CHECKPOINT FAILED: invalid game slug '{args.slug}'")
+    slug, game_dir, ev_root, err = _resolve_target(args.slug, args.project)
+    if err or not game_dir or not ev_root:
+        print(f"CHECKPOINT FAILED: {err}")
         return 1
-    game_dir = ROOT / "games" / slug
     if not game_dir.is_dir():
-        print(f"CHECKPOINT FAILED: game directory not found at games/{slug}")
+        print(f"CHECKPOINT FAILED: game directory not found at {game_dir}")
         return 1
 
     label = re.sub(r"[^a-zA-Z0-9_-]+", "-", args.label).strip("-") or "manual"
@@ -711,7 +609,6 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
 
     files_hash: dict[str, str] = {}
     for dirpath, dirnames, filenames in os.walk(game_dir):
-        # Prune heavy engine/build/QA cache trees in-place so we never descend into them
         dirnames[:] = sorted(d for d in dirnames if d not in CHECKPOINT_IGNORED_DIRS)
         base = Path(dirpath)
         for fname in sorted(filenames):
@@ -727,22 +624,21 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
                     files_hash[rel] = hashlib.file_digest(fh, "sha256").hexdigest()[:16]
 
     git_head = None
-    if (ROOT / ".git").exists():
-        res = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if res.returncode == 0:
-            git_head = res.stdout.strip()
+    res = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"],
+        cwd=game_dir,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode == 0:
+        git_head = res.stdout.strip()
 
-    ckpt_dir = ROOT / "production" / "qa" / "evidence" / slug / "checkpoints"
+    ckpt_dir = ev_root / "checkpoints"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     ckpt_path = ckpt_dir / f"{ts}-{label}.json"
     receipt = {
-        "schema_version": 1,
+        "schema_version": 2,
         "slug": slug,
         "label": label,
         "timestamp_utc": ts,
@@ -751,148 +647,237 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
         "files_sha256_16": files_hash,
     }
     ckpt_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-    print(f"CHECKPOINT SAVED ({slug}): {ckpt_path.relative_to(ROOT)} ({len(files_hash)} files fingerprinted)")
+    print(f"CHECKPOINT SAVED ({slug}): {ckpt_path} ({len(files_hash)} files fingerprinted)")
     return 0
 
 
-def cmd_sync_hosts(_args: argparse.Namespace) -> int:
-    """Deterministically sync canonical .agents/ definitions to Claude Code (.claude/) and OpenAI Codex (.codex/agents/)."""
-    agents_src = ROOT / ".agents" / "agents"
-    skills_src = ROOT / ".agents" / "skills"
-    rules_src = ROOT / ".agents" / "rules"
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="studio_cli.py", description="Patpat Game Studio v2.1 Portable CLI")
+    sub = p.add_subparsers(dest="cmd", required=True)
 
-    claude_agents_dir = ROOT / ".claude" / "agents"
-    claude_skills_dir = ROOT / ".claude" / "skills"
-    claude_rules_dir = ROOT / ".claude" / "rules"
-    codex_agents_dir = ROOT / ".codex" / "agents"
+    pv = sub.add_parser("validate", help="Validate plugin manifests, starters, catalogs, and game manifests")
+    pv.add_argument("--project", help="Optional standalone game directory to validate")
+    pv.set_defaults(func=cmd_validate)
 
-    for d in (claude_agents_dir, claude_skills_dir, claude_rules_dir, codex_agents_dir):
-        if d.exists():
-            shutil.rmtree(d)
-        d.mkdir(parents=True, exist_ok=True)
+    ps = sub.add_parser("status", help="Show studio and active game status")
+    ps.add_argument("--project", help="Optional standalone game directory")
+    ps.set_defaults(func=cmd_status)
 
-    skill_count = 0
-    for skill_md in sorted(skills_src.glob("*/SKILL.md")):
-        shutil.copytree(skill_md.parent, claude_skills_dir / skill_md.parent.name)
-        skill_count += 1
+    pi = sub.add_parser("init-game", help="Scaffold a new 2D or 3D game project")
+    pi.add_argument("slug", nargs="?", help="Game slug (optional when --project is set)")
+    pi.add_argument("--project", help="Target standalone project directory (recommended in plugin mode)")
+    pi.add_argument("--title", help="Display title")
+    pi.add_argument("--engine", choices=sorted(VALID_ENGINES), default="web-3d")
+    pi.add_argument("--rigor", choices=sorted(VALID_RIGORS), default="standard")
+    pi.set_defaults(func=cmd_init_game)
 
-    rule_count = 0
-    for rule_md in sorted(rules_src.glob("*.md")):
-        shutil.copy2(rule_md, claude_rules_dir / rule_md.name)
-        rule_count += 1
+    pg = sub.add_parser("gate-check", help="Programmatically enforce Default-FAIL milestone exit criteria")
+    pg.add_argument("first", help="Milestone (with --project) or game slug (monorepo mode)")
+    pg.add_argument("second", nargs="?", help="Milestone (monorepo mode)")
+    pg.add_argument("--project", help="Standalone game project directory")
+    pg.set_defaults(func=_dispatch_gate_check)
 
-    agent_count = 0
-    for agent_md in sorted(agents_src.glob("*.md")):
-        (claude_agents_dir / agent_md.name).write_text(_render_claude_agent(agent_md), encoding="utf-8")
-        (codex_agents_dir / f"{agent_md.stem}.toml").write_text(_render_codex_agent(agent_md), encoding="utf-8")
-        agent_count += 1
+    psw = sub.add_parser("swarm-plan", help="Verify parallel worker file/dir slices are strictly disjoint")
+    psw.add_argument("slug", nargs="?", help="Game slug (optional when --project is set)")
+    psw.add_argument("--project", help="Standalone game project directory")
+    psw.add_argument("--slice", action="append", required=True, help="Slice spec '<role>:<path1,path2>'")
+    psw.set_defaults(func=cmd_swarm_plan)
 
-    print(
-        f"SYNC HOSTS COMPLETE: {agent_count} Claude agents, {skill_count} Claude skills, "
-        f"{rule_count} Claude rules, and {agent_count} Codex TOML agents generated from .agents/."
-    )
-    return 0
+    pc = sub.add_parser("checkpoint", help="Create a pre-swarm streaming SHA-256 snapshot receipt")
+    pc.add_argument("slug", nargs="?", help="Game slug (optional when --project is set)")
+    pc.add_argument("--project", help="Standalone game project directory")
+    pc.add_argument("--label", default="pre-swarm", help="Checkpoint label")
+    pc.set_defaults(func=cmd_checkpoint)
 
+    pf = sub.add_parser("forge", help="Run Patpat Asset, PBR, Audio & Character Forge (pbr|mesh|sfx|bpy|inspect)")
+    pf.add_argument("forge_args", nargs=argparse.REMAINDER, help="Arguments forwarded to tools/asset_forge.py")
+    pf.set_defaults(func=cmd_forge)
 
-def cmd_add_agent(args: argparse.Namespace) -> int:
-    """Register a Lead-approved dynamic specialist in .agents/agents/ and sync across all 3 hosts."""
-    name = _validate_slug(args.name)
-    if not name:
-        print(f"ADD AGENT FAILED: invalid agent name '{args.name}'. Use lowercase letters, digits, hyphens, or underscores.")
-        return 1
+    pd = sub.add_parser("doctor", help="Fast one-call probe of host tools, project state, and studio capabilities")
+    pd.add_argument("--project", help="Target project directory (defaults to cwd)")
+    pd.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON")
+    pd.set_defaults(func=cmd_doctor)
 
-    agent_path = ROOT / ".agents" / "agents" / f"{name}.md"
-    if agent_path.exists():
-        print(f"ADD AGENT FAILED: agent already exists at {agent_path.relative_to(ROOT)}")
-        return 1
-
-    role = args.role.strip()
-    domain = args.domain.strip()
-    scope = "read-only" if args.readonly else args.scope.strip()
-    mandate = args.mandate.strip()
-    for field_name, field_val in (("--role", role), ("--domain", domain), ("--scope", scope)):
-        if "\n" in field_val or "\r" in field_val:
-            print(f"ADD AGENT FAILED: {field_name} must be single-line (no newlines).")
-            return 1
-        if not field_val.strip().strip('"').strip("'"):
-            print(f"ADD AGENT FAILED: {field_name} must be non-empty.")
-            return 1
-    if not mandate:
-        print("ADD AGENT FAILED: --mandate must be non-empty.")
-        return 1
-
-    content = (
-        f"---\n"
-        f"name: {name}\n"
-        f"role: {role}\n"
-        f"domain: {domain}\n"
-        f"mutation_scope: {scope}\n"
-        f"---\n\n"
-        f"# {role}\n\n"
-        f"## Mandate\n"
-        f"{mandate}\n\n"
-        f"## Dynamic Specialist Contract\n"
-        f"1. Operate strictly inside the owned file slice verified by `python3 tools/studio_cli.py swarm-plan`.\n"
-        f"2. Return concrete artifacts, code diffs, or raw verification receipts — never prose-only claims.\n"
-        f"3. Respect Default-FAIL verification, simulation determinism, and license/originality rules.\n"
-    )
-    agent_path.write_text(content, encoding="utf-8")
-    print(f"ADDED SPECIALIST: {agent_path.relative_to(ROOT)} (scope: {scope})")
-    return cmd_sync_hosts(args)
+    return p
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="studio_cli.py", description="Patpat Game Studio CLI")
-    sub = parser.add_subparsers(dest="command", required=True)
+def cmd_doctor(args: argparse.Namespace) -> int:
+    t0 = time.perf_counter()
+    proj = Path(args.project).expanduser().resolve() if args.project else Path.cwd().resolve()
 
-    sub.add_parser("validate", help="Validate studio agents, skills, rules, mirrors, schemas, starter kit, and games.")
-    sub.add_parser("status", help="Display Patpat Game Studio status dashboard.")
-    sub.add_parser("sync-hosts", help="Sync canonical .agents/ definitions to .claude/ and .codex/agents/.")
+    plugin_version = "2.1.0"
+    pj = PLUGIN_ROOT / "plugin.json"
+    if pj.is_file():
+        try:
+            plugin_version = str(json.loads(pj.read_text(encoding="utf-8")).get("version", plugin_version))
+        except json.JSONDecodeError:
+            pass
 
-    p_init = sub.add_parser("init-game", help="Scaffold a new game project with Default-FAIL manifests.")
-    p_init.add_argument("slug", help="Lowercase game slug (e.g., neon-drifter)")
-    p_init.add_argument("--engine", choices=sorted(VALID_ENGINES), default="web")
-    p_init.add_argument("--rigor", choices=sorted(VALID_RIGORS), default="standard")
-    p_init.add_argument("--title", default=None)
+    pkg_text = ""
+    pkg_json = proj / "package.json"
+    if pkg_json.is_file():
+        try:
+            pkg_text = pkg_json.read_text(encoding="utf-8")
+        except OSError:
+            pass
 
-    p_gate = sub.add_parser("gate-check", help="Enforce Default-FAIL milestone exit criteria.")
-    p_gate.add_argument("slug", help="Game slug")
-    p_gate.add_argument("milestone", choices=list(MILESTONES))
-
-    p_swarm = sub.add_parser("swarm-plan", help="Validate disjoint file ownership before spawning parallel subagents.")
-    p_swarm.add_argument("slug", help="Game slug")
-    p_swarm.add_argument(
-        "--slice",
-        action="append",
-        required=True,
-        help="Worker ownership slice in '<role>:<path1,path2>' format (pass 2+ times).",
-    )
-
-    p_ckpt = sub.add_parser("checkpoint", help="Record a streaming SHA-256 file snapshot receipt before a swarm or risky edit.")
-    p_ckpt.add_argument("slug", help="Game slug")
-    p_ckpt.add_argument("--label", default="pre-swarm", help="Short checkpoint label")
-
-    p_add_agent = sub.add_parser("add-agent", help="Add a Lead-approved dynamic specialist agent and sync all 3 hosts.")
-    p_add_agent.add_argument("name", help="Lowercase specialist slug (e.g., netcode-architect)")
-    p_add_agent.add_argument("--role", required=True, help="Specialist role title")
-    p_add_agent.add_argument("--domain", required=True, help="Domain tag (e.g., networking, shaders, boss-ai)")
-    p_add_agent.add_argument("--scope", default="assigned disjoint slice", help="Mutation scope description")
-    p_add_agent.add_argument("--mandate", required=True, help="Clear high-signal mission & done criteria")
-    p_add_agent.add_argument("--readonly", action="store_true", help="Restrict specialist to read-only tools/sandbox")
-
-    args = parser.parse_args()
-    handlers = {
-        "validate": cmd_validate,
-        "status": cmd_status,
-        "sync-hosts": cmd_sync_hosts,
-        "add-agent": cmd_add_agent,
-        "init-game": cmd_init_game,
-        "gate-check": cmd_gate_check,
-        "swarm-plan": cmd_swarm_plan,
-        "checkpoint": cmd_checkpoint,
+    # Single-pass PATH lookup (avoids repeated WSL /mnt/c stat storms across 15 probes)
+    wanted_names = {
+        "python3", "python", "git", "node", "npm", "npx", "playwright",
+        "blender", "godot", "godot4", "unity", "Unity", "unity-editor",
+        "cargo", "gltf-transform", "butler",
     }
-    return handlers[args.command](args)
+    wanted_with_exe = wanted_names | {f"{n}.exe" for n in wanted_names} | {f"{n}.cmd" for n in wanted_names}
+    path_hits: dict[str, str] = {}
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        if not d:
+            continue
+        try:
+            with os.scandir(d) as it:
+                for entry in it:
+                    ename = entry.name
+                    if ename in wanted_with_exe:
+                        stem = ename[:-4] if ename.lower().endswith((".exe", ".cmd")) else ename
+                        if stem not in path_hits and entry.is_file():
+                            path_hits[stem] = entry.path
+        except OSError:
+            continue
+
+    def _bin_path(names: tuple[str, ...], local_rel: str | None = None, pkg_hint: tuple[str, ...] = ()) -> tuple[bool, str | None]:
+        for name in names:
+            found = path_hits.get(name)
+            if found:
+                return True, found
+        if local_rel:
+            for suffix in ("", ".cmd", ".exe"):
+                cand = proj / f"{local_rel}{suffix}"
+                if cand.is_file():
+                    return True, str(cand)
+        if pkg_hint and any(h in pkg_text for h in pkg_hint):
+            return True, "package.json"
+        return False, None
+
+    probe_specs = (
+        ("python3", ("python3", "python"), None, ()),
+        ("git", ("git",), None, ()),
+        ("node", ("node",), None, ()),
+        ("npm", ("npm",), None, ()),
+        ("npx", ("npx",), None, ()),
+        ("playwright", ("playwright",), "node_modules/.bin/playwright", ('"@playwright/test"', '"playwright"')),
+        ("blender", ("blender",), None, ()),
+        ("godot", ("godot", "godot4"), None, ()),
+        ("unity", ("unity", "Unity", "unity-editor"), None, ()),
+        ("cargo", ("cargo",), None, ()),
+        ("gltf-transform", ("gltf-transform",), "node_modules/.bin/gltf-transform", ('"@gltf-transform/cli"',)),
+        ("butler", ("butler",), None, ()),
+    )
+
+    tools_info: dict[str, dict] = {}
+    for key, names, local_rel, hint in probe_specs:
+        avail, path = _bin_path(names, local_rel, hint)
+        entry: dict = {"available": avail, "path": path}
+        if key == "python3":
+            entry["available"] = True
+            entry["path"] = path or sys.executable
+            entry["version"] = platform.python_version()
+        tools_info[key] = entry
+
+    detected_engines: list[str] = []
+    if not proj.exists():
+        proj_state = "missing"
+    else:
+        if (proj / "studio-state.json").is_file():
+            proj_state = "patpat-game"
+        elif (proj / "games").is_dir() and (proj / "plugin.json").is_file():
+            proj_state = "multi-game"
+        elif not any(proj.iterdir()):
+            proj_state = "empty"
+        else:
+            proj_state = "existing-repo"
+
+        if any(tok in pkg_text for tok in ('"three"', '"@react-three/fiber"', '"@babylonjs/core"', '"babylonjs"', '"playcanvas"')):
+            detected_engines.append("web-3d")
+        elif pkg_json.is_file() or (proj / "index.html").is_file():
+            detected_engines.append("web")
+        if (proj / "project.godot").is_file():
+            detected_engines.append("godot")
+        if (proj / "ProjectSettings" / "ProjectVersion.txt").is_file():
+            detected_engines.append("unity")
+        if any(proj.glob("*.uproject")):
+            detected_engines.append("unreal")
+        cargo_toml = proj / "Cargo.toml"
+        if cargo_toml.is_file() and "bevy" in cargo_toml.read_text(encoding="utf-8", errors="ignore"):
+            detected_engines.append("bevy")
+
+    native_engines = [e for e in ("godot", "unity") if tools_info[e]["available"]]
+    if tools_info["cargo"]["available"]:
+        native_engines.append("bevy")
+
+    report = {
+        "schema_version": 1,
+        "plugin": {"root": str(PLUGIN_ROOT), "version": plugin_version},
+        "host": {"os": platform.system().lower(), "arch": platform.machine(), "python": platform.python_version()},
+        "project": {
+            "path": str(proj),
+            "state": proj_state,
+            "detected_engines": detected_engines,
+            "git": (proj / ".git").exists(),
+            "manifests": {
+                "studio_state": (proj / "studio-state.json").is_file(),
+                "verification_manifest": (proj / "verification-manifest.json").is_file(),
+                "asset_manifest": (proj / "asset-manifest.json").is_file(),
+            },
+        },
+        "tools": tools_info,
+        "capabilities": {
+            "offline_forge": (PLUGIN_ROOT / "tools" / "asset_forge.py").is_file(),
+            "web_build": tools_info["node"]["available"] and tools_info["npm"]["available"],
+            "visual_qa_playwright": tools_info["playwright"]["available"],
+            "blender_headless": tools_info["blender"]["available"],
+            "native_engines": native_engines,
+            "asset_optimization": tools_info["gltf-transform"]["available"],
+            "itch_publish": tools_info["butler"]["available"],
+        },
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+    }
+
+    if args.as_json:
+        print(json.dumps(report, indent=2))
+    else:
+        avail_list = [k for k, v in tools_info.items() if v["available"]]
+        miss_list = [k for k, v in tools_info.items() if not v["available"]]
+        print(f"Patpat Game Studio Doctor v{plugin_version} ({report['host']['os']}/{report['host']['arch']}, {report['elapsed_ms']}ms)")
+        print(f"  Project : {proj} [{proj_state}] engines={detected_engines or ['none']}")
+        print(f"  Ready   : {', '.join(avail_list) or 'none'}")
+        print(f"  Missing : {', '.join(miss_list) or 'none'}")
+        print(f"  Forge   : offline PBR/GLB/SFX={'ready' if report['capabilities']['offline_forge'] else 'missing'} | web_build={report['capabilities']['web_build']}")
+    return 0
+
+
+def cmd_forge(args: argparse.Namespace) -> int:
+    tools_dir = PLUGIN_ROOT / "tools"
+    if str(tools_dir) not in sys.path:
+        sys.path.insert(0, str(tools_dir))
+    import asset_forge
+
+    return int(asset_forge.main(list(args.forge_args)))
+
+
+def _dispatch_gate_check(args: argparse.Namespace) -> int:
+    if args.second is None:
+        args.slug = None
+        args.milestone = args.first
+    else:
+        args.slug = args.first
+        args.milestone = args.second
+    return cmd_gate_check(args)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

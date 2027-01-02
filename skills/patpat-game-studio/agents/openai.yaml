@@ -1,0 +1,6 @@
+interface:
+  display_name: "Patpat Game Studio"
+  short_description: "Explicit alias for /game-studio"
+  default_prompt: "Use $patpat-game-studio to activate the elite 2D & 3D game studio."
+policy:
+  allow_implicit_invocation: false

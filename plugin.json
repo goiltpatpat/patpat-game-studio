@@ -1,0 +1,19 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "patpat-game-studio",
+  "displayName": "Patpat Game Studio",
+  "version": "2.1.0",
+  "description": "Single-command AI-native 2D & 3D game development studio with dynamic elite specialist teams, closed-loop 3D/WebGPU/Blender pipelines, and deterministic visual QA.",
+  "logo": "assets/logo.png",
+  "author": {
+    "name": "Patpat Game Studio maintainers",
+    "url": "https://github.com/goiltpatpat/patpat-game-studio"
+  },
+  "homepage": "https://github.com/goiltpatpat/patpat-game-studio",
+  "repository": "https://github.com/goiltpatpat/patpat-game-studio",
+  "suggestedPrompts": [
+    "/game-studio Build a tactile 3D stylized grappling-hook island courier game in Three.js",
+    "/game-studio Upgrade this existing game with better 3D lighting, feel/juice, and 4-angle visual QA",
+    "/game-studio Research and prototype an original 2D or 3D roguelike from scratch with an elite team"
+  ]
+}

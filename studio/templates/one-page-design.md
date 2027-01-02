@@ -4,7 +4,7 @@
 
 ## 1. High Concept & 3 Pillars
 - **Hook:** <One sentence describing the fantasy and core verb>
-- **Target Platform & Engine:** <Web / Godot 4 / Unity 6 / Unreal Engine 5>
+- **Target Platform & Engine:** <Web 3D / Web 2D / Godot 4 / Unity 6 / Unreal Engine 5 / Bevy>
 - **Pillars (Max 3):**
   1. `<Pillar 1>`
   2. `<Pillar 2>`

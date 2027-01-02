@@ -2,7 +2,7 @@
 
 ## Universal Gold Gate
 - [ ] Zero P0/P1 crashes or progression blockers
-- [ ] `python3 tools/studio_cli.py gate-check <slug> gold` exits `0`
+- [ ] `python3 tools/studio_cli.py gate-check --project . gold` exits `0`
 - [ ] Cold-context `studio-evaluator` review passed with 0 blocker/high findings
 - [ ] Accessibility Basic Tier verified (`accessibility-checklist.md`)
 - [ ] All assets registered in `asset-manifest.json` with verified non-GPL licenses

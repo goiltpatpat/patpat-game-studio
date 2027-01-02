@@ -1,0 +1,6 @@
+interface:
+  display_name: "Patpat Game Studio"
+  short_description: "Single-command AI-native 2D & 3D game studio"
+  default_prompt: "Use $game-studio to design and build a playable 2D or 3D game with deterministic visual QA."
+policy:
+  allow_implicit_invocation: false

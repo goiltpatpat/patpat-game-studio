@@ -1,0 +1,43 @@
+{
+  "name": "patpat-game-studio",
+  "description": "Patpat Game Studio plugin for Claude Code.",
+  "owner": {
+    "name": "Patpat Game Studio maintainers",
+    "url": "https://github.com/goiltpatpat/patpat-game-studio"
+  },
+  "plugins": [
+    {
+      "name": "patpat-game-studio",
+      "source": ".",
+      "version": "2.1.0",
+      "displayName": "Patpat Game Studio",
+      "description": "Single-command AI-native 2D & 3D game development studio with dynamic elite specialist teams, closed-loop 3D/WebGPU/Blender pipelines, and deterministic visual QA.",
+      "author": {
+        "name": "Patpat Game Studio maintainers"
+      },
+      "homepage": "https://github.com/goiltpatpat/patpat-game-studio",
+      "repository": "https://github.com/goiltpatpat/patpat-game-studio",
+      "license": "MIT",
+      "keywords": [
+        "game-dev",
+        "3d-game",
+        "threejs",
+        "webgpu",
+        "godot",
+        "unity",
+        "blender",
+        "game-studio"
+      ],
+      "category": "Developer Tools",
+      "tags": [
+        "game-dev",
+        "3d",
+        "creative",
+        "verification"
+      ],
+      "agents": [
+        "./adapters/claude/agents/studio-evaluator.md"
+      ]
+    }
+  ]
+}

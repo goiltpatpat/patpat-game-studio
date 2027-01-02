@@ -1,0 +1,650 @@
+{
+  "schema_version": 3,
+  "description": "Verified 2025-2026 high-craft open-source GitHub ecosystem for 2D/3D game engineering, procedural PBR/asset/character forging, closed-loop inverse graphics, procedural audio, engine MCP bridges, and commercial license firewall.",
+  "web_3d_engines": [
+    {
+      "id": "threejs",
+      "repo": "mrdoob/three.js",
+      "url": "https://github.com/mrdoob/three.js",
+      "license": "MIT",
+      "role": "Primary Web 3D engine (WebGPURenderer + WebGL2 fallback + TSL NodeMaterial + built-in CSM/CSMShadowNode + CCDIKSolver + GLTFExporter)."
+    },
+    {
+      "id": "tsl-textures",
+      "repo": "boytchev/tsl-textures",
+      "url": "https://github.com/boytchev/tsl-textures",
+      "license": "MIT",
+      "role": "Zero-VRAM procedural 3D PBR materials authored natively in Three.js TSL (wood, marble, concrete, rust, scales)."
+    },
+    {
+      "id": "react-three-fiber",
+      "repo": "pmndrs/react-three-fiber",
+      "url": "https://github.com/pmndrs/react-three-fiber",
+      "license": "MIT",
+      "role": "Declarative React 3D scene graph mapping cleanly to disjoint-file parallel swarming with automatic GPU disposal."
+    },
+    {
+      "id": "drei",
+      "repo": "pmndrs/drei",
+      "url": "https://github.com/pmndrs/drei",
+      "license": "MIT",
+      "role": "Production R3F helpers (cameras, HDRI environments, instancing, trails, skies, loaders)."
+    },
+    {
+      "id": "postprocessing",
+      "repo": "pmndrs/postprocessing",
+      "url": "https://github.com/pmndrs/postprocessing",
+      "license": "Zlib",
+      "role": "Single-pass effect-merging post-FX pipeline (Bloom, SMAA, N8AO, outlines, tonemapping) inside strict frame budgets."
+    },
+    {
+      "id": "three-gpu-pathtracer",
+      "repo": "gkjohnson/three-gpu-pathtracer",
+      "url": "https://github.com/gkjohnson/three-gpu-pathtracer",
+      "license": "MIT",
+      "role": "GPU path-traced storefront key-art renders and lighting look-dev directly from live .glb scenes."
+    },
+    {
+      "id": "babylonjs",
+      "repo": "BabylonJS/Babylon.js",
+      "url": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0",
+      "role": "Batteries-included non-React WebGPU/WebGL2 engine with Node Material, Inspector, and explicit patent grant."
+    },
+    {
+      "id": "playcanvas",
+      "repo": "playcanvas/engine",
+      "url": "https://github.com/playcanvas/engine",
+      "license": "MIT",
+      "role": "High-performance WebGL2/WebGPU runtime with WebXR, clustered lighting, and 3D Gaussian Splatting."
+    },
+    {
+      "id": "typegpu",
+      "repo": "software-mansion/TypeGPU",
+      "url": "https://github.com/software-mansion/TypeGPU",
+      "license": "MIT",
+      "role": "Type-safe TypeScript-to-WGSL compute shaders (boids, GPU particles, terrain culling)."
+    },
+    {
+      "id": "three-mesh-bvh",
+      "repo": "gkjohnson/three-mesh-bvh",
+      "url": "https://github.com/gkjohnson/three-mesh-bvh",
+      "license": "MIT",
+      "role": "Sub-millisecond 3D raycasts and lightweight capsule-vs-level-mesh collision."
+    },
+    {
+      "id": "three-bvh-csg",
+      "repo": "gkjohnson/three-bvh-csg",
+      "url": "https://github.com/gkjohnson/three-bvh-csg",
+      "license": "MIT",
+      "role": "Fast runtime/tooltime CSG boolean operations directly on Three.js BufferGeometry preserving UVs & materials."
+    },
+    {
+      "id": "recast-navigation-js",
+      "repo": "isaac-mason/recast-navigation-js",
+      "url": "https://github.com/isaac-mason/recast-navigation-js",
+      "license": "MIT",
+      "role": "WASM Recast/Detour 3D navmesh generation and crowd avoidance for headless Node & browser AI."
+    },
+    {
+      "id": "three-geospatial",
+      "repo": "takram-design-engineering/three-geospatial",
+      "url": "https://github.com/takram-design-engineering/three-geospatial",
+      "license": "MIT",
+      "role": "Physically based atmosphere, clouds, and aerial perspective for expansive outdoor 3D worlds."
+    },
+    {
+      "id": "ez-tree",
+      "repo": "dgreenheck/ez-tree",
+      "url": "https://github.com/dgreenheck/ez-tree",
+      "license": "MIT",
+      "role": "Parametric procedural 3D trees with branching, wind sway, and .glb export for Three.js."
+    },
+    {
+      "id": "tidewater",
+      "repo": "dgreenheck/tidewater",
+      "url": "https://github.com/dgreenheck/tidewater",
+      "license": "MIT",
+      "role": "Stylized animated Three.js water shaders with waves, foam, caustics, and Fresnel reflections."
+    },
+    {
+      "id": "instanced-mesh",
+      "repo": "agargaro/instanced-mesh",
+      "url": "https://github.com/agargaro/instanced-mesh",
+      "license": "MIT",
+      "role": "InstancedMesh2 with per-instance frustum culling and spatial BVH for 10k-100k stylized grass, rocks, and props."
+    },
+    {
+      "id": "three-quarks",
+      "repo": "Alchemist0823/three.quarks",
+      "url": "https://github.com/Alchemist0823/three.quarks",
+      "license": "MIT",
+      "role": "Production Unity-Shuriken-style VFX/particle engine supporting trails, mesh particles, WebGL2 and WebGPU/TSL."
+    },
+    {
+      "id": "wawa-vfx",
+      "repo": "wass08/wawa-vfx",
+      "url": "https://github.com/wass08/wawa-vfx",
+      "license": "MIT",
+      "role": "Lightweight instanced stylized VFX emitters for Vanilla Three.js & R3F."
+    },
+    {
+      "id": "n8ao",
+      "repo": "N8python/n8ao",
+      "url": "https://github.com/N8python/n8ao",
+      "license": "CC0-1.0",
+      "role": "High-craft half-res bilateral SSAO for Three.js/postprocessing/R3F eliminating floating-plastic look (Public Domain)."
+    },
+    {
+      "id": "stats-gl",
+      "repo": "RenaudRohlinger/stats-gl",
+      "url": "https://github.com/RenaudRohlinger/stats-gl",
+      "license": "MIT",
+      "role": "WebGL2 & WebGPU GPU/CPU/FPS profiler using hardware timer queries to catch shader regressions early."
+    },
+    {
+      "id": "r3f-perf",
+      "repo": "utsuboco/r3f-perf",
+      "url": "https://github.com/utsuboco/r3f-perf",
+      "license": "MIT",
+      "role": "Real-time draw-call, triangle, texture, geometry, and GPU ms HUD monitor for React Three Fiber."
+    }
+  ],
+  "ai_camera_and_narrative": [
+    {
+      "id": "yuka",
+      "repo": "Mugen87/yuka",
+      "url": "https://github.com/Mugen87/yuka",
+      "license": "MIT",
+      "role": "Standalone Game AI engine (steering behaviors, flocking, obstacle avoidance, FSM, goal-driven agents, perception)."
+    },
+    {
+      "id": "mistreevous",
+      "repo": "nikkorn/mistreevous",
+      "url": "https://github.com/nikkorn/mistreevous",
+      "license": "MIT",
+      "role": "Engine-agnostic TypeScript Behavior Trees with clean token-efficient MDSL text syntax for AI agents."
+    },
+    {
+      "id": "xstate",
+      "repo": "statelyai/xstate",
+      "url": "https://github.com/statelyai/xstate",
+      "license": "MIT",
+      "role": "Hierarchical statecharts & actor model for bug-free game-loop, boss-phase, and UI state machines."
+    },
+    {
+      "id": "limboai",
+      "repo": "limbonaut/limboai",
+      "url": "https://github.com/limbonaut/limboai",
+      "license": "MIT-code-only",
+      "role": "Godot 4 Behavior Trees & HSM C++ GDExtension (exclude CC-BY-4.0 demo assets or attribute properly)."
+    },
+    {
+      "id": "fluid-behavior-tree",
+      "repo": "ashblue/fluid-behavior-tree",
+      "url": "https://github.com/ashblue/fluid-behavior-tree",
+      "license": "MIT",
+      "role": "Code-first fluent C# Behavior Tree builder for Unity 6."
+    },
+    {
+      "id": "camera-controls",
+      "repo": "yomotsu/camera-controls",
+      "url": "https://github.com/yomotsu/camera-controls",
+      "license": "MIT",
+      "role": "Production damped 3D camera controller with fitToBox() deterministic framing and colliderMeshes wall collision."
+    },
+    {
+      "id": "ecctrl",
+      "repo": "pmndrs/ecctrl",
+      "url": "https://github.com/pmndrs/ecctrl",
+      "license": "MIT",
+      "role": "Turnkey R3F + Rapier third-person physics character controller with spring-arm wall pull-in."
+    },
+    {
+      "id": "phantom-camera",
+      "repo": "ramokz/phantom-camera",
+      "url": "https://github.com/ramokz/phantom-camera",
+      "license": "MIT",
+      "role": "Cinemachine-grade 2D/3D virtual camera blending, spring-arm collision, and framing for Godot 4."
+    },
+    {
+      "id": "ink",
+      "repo": "inkle/ink",
+      "url": "https://github.com/inkle/ink",
+      "license": "MIT",
+      "role": "Plain-text branching narrative & quest scripting language (pair with y-lohse/inkjs for headless JS/TS sim tests)."
+    },
+    {
+      "id": "inkjs",
+      "repo": "y-lohse/inkjs",
+      "url": "https://github.com/y-lohse/inkjs",
+      "license": "MIT",
+      "role": "Zero-dependency JS/TS runtime and compiler for Ink stories inside headless src/sim/ and browser."
+    },
+    {
+      "id": "godot-dialogue-manager",
+      "repo": "nathanhoad/godot_dialogue_manager",
+      "url": "https://github.com/nathanhoad/godot_dialogue_manager",
+      "license": "MIT",
+      "role": "Plain-text nonlinear .dialogue scripting for Godot 4 (pure MIT default over Yarn Spinner Godot addon)."
+    },
+    {
+      "id": "dialogic",
+      "repo": "dialogic-godot/dialogic",
+      "url": "https://github.com/dialogic-godot/dialogic",
+      "license": "MIT",
+      "role": "Full visual novel & RPG dialogue, portraits, and timelines for Godot 4."
+    }
+  ],
+  "multiplayer_and_publishing": [
+    {
+      "id": "trystero",
+      "repo": "dmotz/trystero",
+      "url": "https://github.com/dmotz/trystero",
+      "license": "MIT",
+      "role": "Serverless zero-cost P2P WebRTC multiplayer rooms for 2-8 player indie web co-op."
+    },
+    {
+      "id": "colyseus",
+      "repo": "colyseus/colyseus",
+      "url": "https://github.com/colyseus/colyseus",
+      "license": "MIT",
+      "role": "Authoritative room-based multiplayer server with binary delta state sync (@colyseus/schema)."
+    },
+    {
+      "id": "partyserver",
+      "repo": "cloudflare/partyserver",
+      "url": "https://github.com/cloudflare/partyserver",
+      "license": "MIT",
+      "role": "Edge-hosted stateful game rooms on Cloudflare Durable Objects (replaces sunsetting PartyKit Cloud)."
+    },
+    {
+      "id": "geckos-io",
+      "repo": "geckosio/geckos.io",
+      "url": "https://github.com/geckosio/geckos.io",
+      "license": "BSD-3-Clause",
+      "role": "Unreliable UDP-style WebRTC DataChannels netcode for twitch-action web games."
+    },
+    {
+      "id": "lightyear",
+      "repo": "cBournhonesque/lightyear",
+      "url": "https://github.com/cBournhonesque/lightyear",
+      "license": "MIT OR Apache-2.0",
+      "role": "Client-side prediction, rollback, and entity replication for Bevy Rust."
+    },
+    {
+      "id": "butler",
+      "repo": "itchio/butler",
+      "url": "https://github.com/itchio/butler",
+      "license": "MIT",
+      "role": "Official itch.io CLI for fast binary-diff incremental web/desktop releases."
+    },
+    {
+      "id": "steam-deploy",
+      "repo": "game-ci/steam-deploy",
+      "url": "https://github.com/game-ci/steam-deploy",
+      "license": "MIT",
+      "role": "GitHub Action wrapping SteamCMD/SteamPipe for automated Steam Depot uploads."
+    },
+    {
+      "id": "godot-ci",
+      "repo": "abarichello/godot-ci",
+      "url": "https://github.com/abarichello/godot-ci",
+      "license": "MIT",
+      "role": "Headless Godot 4 multi-platform export & itch.io butler CI/CD pipeline."
+    }
+  ],
+  "characters_rigging_and_locomotion": [
+    {
+      "id": "three-vrm",
+      "repo": "pixiv/three-vrm",
+      "url": "https://github.com/pixiv/three-vrm",
+      "license": "MIT",
+      "role": "VRM 0.x/1.0 humanoid avatars, decoupled VRMSpringBoneManager (capes/hair/tails), blendshapes, and .vrma clips."
+    },
+    {
+      "id": "unirig",
+      "repo": "VAST-AI-Research/UniRig",
+      "url": "https://github.com/VAST-AI-Research/UniRig",
+      "license": "MIT",
+      "role": "SIGGRAPH 2025 template-free auto-rigging & skinning weights for bipeds, quadrupeds, creatures, and props."
+    },
+    {
+      "id": "three-procedural-locomotion",
+      "repo": "PabloMesquida/three-procedural-locomotion",
+      "url": "https://github.com/PabloMesquida/three-procedural-locomotion",
+      "license": "MIT-code-only",
+      "role": "Damped-pendulum procedural walk/run/jump locomotion for WebGL & WebGPU (EXCLUDE non-commercial demo meshes!)."
+    },
+    {
+      "id": "three-zboing",
+      "repo": "WebAR-rocks/threeZboingZboing",
+      "url": "https://github.com/WebAR-rocks/threeZboingZboing",
+      "license": "MIT",
+      "role": "Lightweight bone spring-damper physics for Three.js SkinnedMesh secondary motion."
+    }
+  ],
+  "physics_and_ecs": [
+    {
+      "id": "rapier",
+      "repo": "dimforge/rapier",
+      "url": "https://github.com/dimforge/rapier",
+      "license": "Apache-2.0",
+      "role": "Gold-standard Web 3D/2D deterministic WASM physics (@dimforge/rapier3d-deterministic) with world.takeSnapshot()."
+    },
+    {
+      "id": "jolt-physics",
+      "repo": "jrouwe/JoltPhysics",
+      "url": "https://github.com/jrouwe/JoltPhysics",
+      "license": "MIT",
+      "role": "AAA 3D physics (also JoltPhysics.js WASM & Godot 4 built-in) for vehicles, ragdolls, and large worlds."
+    },
+    {
+      "id": "koota",
+      "repo": "pmndrs/koota",
+      "url": "https://github.com/pmndrs/koota",
+      "license": "ISC",
+      "role": "Real-time TypeScript ECS decoupling pure src/sim/ state from R3F/Three rendering."
+    },
+    {
+      "id": "miniplex",
+      "repo": "hmans/miniplex",
+      "url": "https://github.com/hmans/miniplex",
+      "license": "MIT",
+      "role": "Ergonomic object-based TypeScript ECS for rapid <2k entity games."
+    },
+    {
+      "id": "bitecs",
+      "repo": "NateTheGreatt/bitECS",
+      "url": "https://github.com/NateTheGreatt/bitECS",
+      "license": "MPL-2.0",
+      "role": "Zero-GC SoA TypedArray ECS for 10k+ entities (consume unmodified as npm dependency)."
+    }
+  ],
+  "asset_pipeline_and_ai_3d": [
+    {
+      "id": "material-maker",
+      "repo": "RodZill4/material-maker",
+      "url": "https://github.com/RodZill4/material-maker",
+      "license": "MIT",
+      "role": "Procedural PBR node graph editor (.ptex JSON) with headless CLI batch export for Blender/Godot/Unity/Unreal."
+    },
+    {
+      "id": "manifold",
+      "repo": "elalish/manifold",
+      "url": "https://github.com/elalish/manifold",
+      "license": "Apache-2.0",
+      "role": "Guaranteed watertight manifold CSG booleans (manifold-3d WASM & manifold3d PyPI) for props, architecture, and mechs."
+    },
+    {
+      "id": "trimesh",
+      "repo": "mikedh/trimesh",
+      "url": "https://github.com/mikedh/trimesh",
+      "license": "MIT",
+      "role": "Python mesh assembly, manifold3d boolean bridge, watertight QA assertions, and direct .glb export."
+    },
+    {
+      "id": "pygltflib",
+      "repo": "dodgyville/pygltflib",
+      "url": "https://gitlab.com/dodgyville/pygltflib",
+      "license": "MIT",
+      "role": "Low-level programmatic glTF 2.0 / .glb construction and inspection (skins, animations, ORM textures)."
+    },
+    {
+      "id": "gltf-transform",
+      "repo": "donmccurdy/glTF-Transform",
+      "url": "https://github.com/donmccurdy/glTF-Transform",
+      "license": "MIT",
+      "role": "Automated .glb optimization (prune, dedup, simplify, Meshopt/Draco) and poly/texture CI budget checks."
+    },
+    {
+      "id": "meshoptimizer",
+      "repo": "zeux/meshoptimizer",
+      "url": "https://github.com/zeux/meshoptimizer",
+      "license": "MIT",
+      "role": "Vertex cache optimization, LOD simplification, and fast EXT_meshopt_compression decode (safe for skinned meshes)."
+    },
+    {
+      "id": "ktx-basis",
+      "repo": "KhronosGroup/KTX-Software",
+      "url": "https://github.com/KhronosGroup/KTX-Software",
+      "license": "Apache-2.0",
+      "role": "GPU-compressed KTX2 textures (UASTC normals / ETC1S albedo) reducing VRAM 4x-8x."
+    },
+    {
+      "id": "gltfjsx",
+      "repo": "pmndrs/gltfjsx",
+      "url": "https://github.com/pmndrs/gltfjsx",
+      "license": "MIT",
+      "role": "Generates strongly-typed TSX from .glb hierarchies so agents never hallucinate mesh or bone names."
+    },
+    {
+      "id": "blender-proc",
+      "repo": "DLR-RM/BlenderProc",
+      "url": "https://github.com/DLR-RM/BlenderProc",
+      "license": "MIT",
+      "role": "Deterministic headless Blender bpy pipeline for batch renders, sprite sheets, and QA maps."
+    },
+    {
+      "id": "infinigen",
+      "repo": "princeton-vl/infinigen",
+      "url": "https://github.com/princeton-vl/infinigen",
+      "license": "BSD-3-Clause",
+      "role": "Procedural 3D nature/indoor prop generation via Blender Geometry Nodes (exclude infinigen_gpl module)."
+    },
+    {
+      "id": "trellis-2",
+      "repo": "microsoft/TRELLIS.2",
+      "url": "https://github.com/microsoft/TRELLIS.2",
+      "license": "MIT",
+      "role": "Self-hosted SOTA 4B O-Voxel Image-to-3D with full native PBR + opacity and direct .glb export (24GB+ VRAM)."
+    },
+    {
+      "id": "partcrafter",
+      "repo": "wgsxm/PartCrafter",
+      "url": "https://github.com/wgsxm/PartCrafter",
+      "license": "MIT",
+      "role": "Generates articulated multi-part 3D meshes instead of fused blobs for clean animation and destruction."
+    },
+    {
+      "id": "step1x-3d",
+      "repo": "stepfun-ai/Step1X-3D",
+      "url": "https://github.com/stepfun-ai/Step1X-3D",
+      "license": "Apache-2.0",
+      "role": "Commercial-safe Apache-2.0 open 3D geometry and texture generator."
+    }
+  ],
+  "engine_bridges_and_native": [
+    {
+      "id": "blender-lab-mcp",
+      "repo": "official/blender-lab-mcp",
+      "url": "https://www.blender.org/lab/mcp-server/",
+      "license": "Official-Addon",
+      "role": "First-party Blender Lab MCP (blender_blender) for live bpy look-dev, viewport renders, and headless CLI export."
+    },
+    {
+      "id": "godot",
+      "repo": "godotengine/godot",
+      "url": "https://github.com/godotengine/godot",
+      "license": "MIT",
+      "role": "Top native 2D/3D engine for AI agents (text .tscn/.tres, built-in Jolt physics, headless CLI)."
+    },
+    {
+      "id": "godot-mcp",
+      "repo": "Coding-Solo/godot-mcp",
+      "url": "https://github.com/Coding-Solo/godot-mcp",
+      "license": "MIT",
+      "role": "Closed-loop Godot Editor launch, debug console capture, and scene control via MCP."
+    },
+    {
+      "id": "godot-steam",
+      "repo": "GodotSteam/GodotSteam",
+      "url": "https://github.com/GodotSteam/GodotSteam",
+      "license": "MIT",
+      "role": "Steamworks API & SteamMultiplayerPeer NAT relay for zero-server-cost Godot co-op."
+    },
+    {
+      "id": "gdunit4",
+      "repo": "MikeSchulze/gdUnit4",
+      "url": "https://github.com/MikeSchulze/gdUnit4",
+      "license": "MIT",
+      "role": "Godot 4 unit, 3D scene-tree, and simulated-input test runner for GDScript & C# (pairs with bitwes/Gut)."
+    },
+    {
+      "id": "func-godot",
+      "repo": "func-godot/func_godot_plugin",
+      "url": "https://github.com/func-godot/func_godot_plugin",
+      "license": "MIT",
+      "role": "Compiles plain-text TrenchBroom Quake .map 3D greybox levels directly into Godot 4 .tscn + colliders."
+    },
+    {
+      "id": "unity-mcp-coplay",
+      "repo": "CoplayDev/unity-mcp",
+      "url": "https://github.com/CoplayDev/unity-mcp",
+      "license": "MIT",
+      "role": "Community Unity MCP bridge complementing Official Unity 6 CLI (com.unity.pipeline / unity mcp)."
+    },
+    {
+      "id": "unity-mcp-rql",
+      "repo": "IvanMurzak/Unity-MCP",
+      "url": "https://github.com/IvanMurzak/Unity-MCP",
+      "license": "Apache-2.0",
+      "role": "Token-efficient RQL query/mutate Unity MCP for huge scene hierarchies."
+    },
+    {
+      "id": "unitask-r3",
+      "repo": "Cysharp/UniTask",
+      "url": "https://github.com/Cysharp/UniTask",
+      "license": "MIT",
+      "role": "Zero-allocation async/await on Unity PlayerLoop (pair with Cysharp/R3 reactive streams)."
+    },
+    {
+      "id": "unreal-mcp",
+      "repo": "chongdashu/unreal-mcp",
+      "url": "https://github.com/chongdashu/unreal-mcp",
+      "license": "MIT",
+      "role": "Open-source Unreal Engine 5 C++ plugin + Python socket MCP for actor/Blueprint control."
+    },
+    {
+      "id": "bevy-avian",
+      "repo": "bevyengine/bevy",
+      "url": "https://github.com/bevyengine/bevy",
+      "license": "MIT OR Apache-2.0",
+      "role": "Pure-Rust ECS 3D engine paired with Jondolf/avian physics for compiler-checked invariants & headless tests."
+    },
+    {
+      "id": "playcanvas-mcp",
+      "repo": "playcanvas/editor-mcp-server",
+      "url": "https://github.com/playcanvas/editor-mcp-server",
+      "license": "MIT",
+      "role": "Official PlayCanvas Editor MCP (@playcanvas/editor-mcp-server) for live browser scene manipulation."
+    }
+  ],
+  "level_pcg_and_audio": [
+    {
+      "id": "ldtk",
+      "repo": "deepnight/ldtk",
+      "url": "https://github.com/deepnight/ldtk",
+      "license": "MIT",
+      "role": "Strongly-typed JSON 2D level format with auto-layers and IntGrid collisions ideal for agent generation."
+    },
+    {
+      "id": "trenchbroom",
+      "repo": "TrenchBroom/TrenchBroom",
+      "url": "https://github.com/TrenchBroom/TrenchBroom",
+      "license": "GPL-3.0-authoring-tool-only",
+      "role": "Tactile 3D brush blockout editor using plain-text .map format (exported .map/.glb data is your IP)."
+    },
+    {
+      "id": "tiled",
+      "repo": "mapeditor/tiled",
+      "url": "https://github.com/mapeditor/tiled",
+      "license": "GPL-2.0-authoring-tool-only",
+      "role": "Universal 2D tilemap authoring tool outputting clean JSON .tmj maps (exported data is your IP)."
+    },
+    {
+      "id": "wfc-algorithm",
+      "repo": "mxgmn/WaveFunctionCollapse",
+      "url": "https://github.com/mxgmn/WaveFunctionCollapse",
+      "license": "Algorithm-Reference-CleanRoom",
+      "role": "Algorithmic reference for clean-room deterministic mulberry32-seeded PCG (never bundle sample bitmaps)."
+    },
+    {
+      "id": "zzfx",
+      "repo": "KilledByAPixel/ZzFX",
+      "url": "https://github.com/KilledByAPixel/ZzFX",
+      "license": "MIT",
+      "role": "Zero-asset 20-number procedural SFX arrays stored in data/tuning.json (pair with keithclark/ZzFXM)."
+    },
+    {
+      "id": "tonejs",
+      "repo": "Tonejs/Tone.js",
+      "url": "https://github.com/Tonejs/Tone.js",
+      "license": "MIT",
+      "role": "Vertical Slice+ procedural foley synthesis and beat-synced adaptive music stems."
+    },
+    {
+      "id": "howlerjs",
+      "repo": "goldfire/howler.js",
+      "url": "https://github.com/goldfire/howler.js",
+      "license": "MIT",
+      "role": "Reliable cross-browser audio sprites, autoplay unlock, and 3D spatial CC0 audio playback."
+    }
+  ],
+  "license_firewall": {
+    "authoring_tools_safe_for_data_export": [
+      "Blender & isolated headless bpy scripts (GPL-3.0 tool -> exported .glb/.png is yours; never import bpy into MIT game runtime)",
+      "makehumancommunity/mpfb2 (GPL-3.0 Blender addon code, CC0 core meshes/rigs -> authoring tool only; audit 3rd-party clothing packs)",
+      "TrenchBroom (GPL-3.0 tool -> exported .map/.glb is yours)",
+      "Tiled (GPL-2.0 tool -> exported .tmj/.tmx is yours)",
+      "ahujasid/mcp-for-blender (GPL-3.0 fallback MCP tool -> exported assets are yours)"
+    ],
+    "blocked_or_restricted_in_commercial_runtime": [
+      {
+        "repo": "patriciogonzalezvivo/lygia",
+        "license": "Prosperity (non-commercial) + Patron (commercial)",
+        "policy": "DO NOT bundle in commercial games without verified Patron license; use Three.js TSL or boytchev/tsl-textures (MIT)."
+      },
+      {
+        "repo": "tidalcycles/strudel",
+        "license": "AGPL-3.0",
+        "policy": "OFFLINE ideation & stem export only; NEVER bundle inside game web/native runtime."
+      },
+      {
+        "repo": "PabloMesquida/three-procedural-locomotion (demo assets)",
+        "license": "MIT code / Non-Commercial bundled demo meshes",
+        "policy": "MIT locomotion engine code is safe; NEVER copy or ship bundled demo character models."
+      },
+      {
+        "repo": "Tencent-Hunyuan/Hunyuan3D-2.1",
+        "license": "Tencent Hunyuan Community License",
+        "policy": "Requires explicit legal review before commercial shipping; default to MIT TRELLIS.2 or Apache-2.0 Step1X-3D."
+      },
+      {
+        "repo": "Stability-AI/stable-point-aware-3d",
+        "license": "Stability AI Community License",
+        "policy": "Revenue/commercial terms apply; verify eligibility before commercial use."
+      },
+      {
+        "repo": "princeton-vl/infinigen (infinigen_gpl module)",
+        "license": "GPL-3.0",
+        "policy": "Exclude infinigen_gpl module; use BSD-3-Clause core only."
+      },
+      {
+        "repo": "Yarn Spinner Godot GDScript addon",
+        "license": "Yarn Spinner Public License (non-MIT)",
+        "policy": "Core YarnSpinnerTool/YarnSpinner is MIT, but avoid non-MIT official addons; default Godot to pure-MIT godot_dialogue_manager or inkle/ink."
+      },
+      {
+        "repo": "limbonaut/limboai (demo assets)",
+        "license": "MIT code / CC-BY-4.0 demo assets",
+        "policy": "MIT extension code is safe; exclude demo assets or include CC-BY-4.0 attribution."
+      },
+      {
+        "repo": "partykit.dev hosted cloud (sunset Oct 23, 2026)",
+        "license": "Deprecated Hosted Service",
+        "policy": "Do NOT scaffold `partykit deploy`; use cloudflare/partyserver on Cloudflare Durable Objects + Wrangler."
+      }
+    ]
+  }
+}

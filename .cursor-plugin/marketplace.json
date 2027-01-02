@@ -1,0 +1,13 @@
+{
+  "name": "patpat-game-studio",
+  "owner": {
+    "name": "Patpat Game Studio maintainers"
+  },
+  "plugins": [
+    {
+      "name": "patpat-game-studio",
+      "source": ".",
+      "description": "Single-command AI-native 2D & 3D game development studio with dynamic elite specialist teams, closed-loop 3D/WebGPU/Blender pipelines, and deterministic visual QA."
+    }
+  ]
+}

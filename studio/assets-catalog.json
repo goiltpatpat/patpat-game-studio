@@ -1,66 +1,50 @@
 {
-  "schema_version": 1,
-  "description": "Verified CC0/OFL asset libraries, procedural audio tools, and Antigravity-native generation pipelines for Patpat Game Studio.",
+  "schema_version": 3,
+  "description": "Verified CC0/OFL asset libraries, public CC0 APIs, built-in Patpat Forge engines, and portable AI generation pipelines.",
   "external_libraries": [
+    {
+      "id": "polyhaven",
+      "name": "Poly Haven (+ Public REST API)",
+      "url": "https://polyhaven.com",
+      "api_url": "https://api.polyhaven.com",
+      "types": ["pbr-textures", "hdri", "3d-gltf"],
+      "license": "CC0",
+      "attribution_required": false,
+      "notes": "Gold-standard CC0 PBR textures, HDRI lighting, and glTF/Blend models with free JSON REST API."
+    },
+    {
+      "id": "ambientcg",
+      "name": "ambientCG (+ Public JSON API)",
+      "url": "https://ambientcg.com",
+      "api_url": "https://ambientCG.com/api/v2/full_json",
+      "types": ["pbr-materials", "hdri"],
+      "license": "CC0",
+      "attribution_required": false,
+      "notes": "Standardized CC0 PBR material maps (Albedo, NormalGL, Roughness, Metalness, AO, Displacement)."
+    },
     {
       "id": "kenney",
       "name": "Kenney",
       "url": "https://kenney.nl",
-      "types": [
-        "2d-sprites",
-        "ui-kits",
-        "3d-lowpoly",
-        "audio-sfx"
-      ],
+      "types": ["2d-sprites", "ui-kits", "3d-lowpoly", "audio-sfx"],
       "license": "CC0",
       "attribution_required": false,
       "notes": "Cohesive prototyping and production-ready 2D/3D/UI kits."
     },
     {
-      "id": "polyhaven",
-      "name": "Poly Haven",
-      "url": "https://polyhaven.com",
-      "types": [
-        "pbr-textures",
-        "hdri",
-        "3d-gltf"
-      ],
-      "license": "CC0",
-      "attribution_required": false,
-      "notes": "Gold-standard CC0 PBR textures, HDRI lighting, and glTF/Blend models."
-    },
-    {
       "id": "quaternius",
       "name": "Quaternius",
       "url": "https://quaternius.com",
-      "types": [
-        "3d-characters",
-        "3d-animations",
-        "3d-environments"
-      ],
+      "types": ["3d-characters", "3d-animations", "3d-environments"],
       "license": "CC0",
       "attribution_required": false,
-      "notes": "Rigged and animated low-poly glTF/FBX packs ready for Three.js/Godot."
-    },
-    {
-      "id": "ambientcg",
-      "name": "ambientCG",
-      "url": "https://ambientcg.com",
-      "types": [
-        "pbr-materials",
-        "hdri"
-      ],
-      "license": "CC0",
-      "attribution_required": false,
-      "notes": "Standardized PBR material maps (albedo, normal, roughness, displacement)."
+      "notes": "Rigged and animated low-poly glTF/FBX packs ready for Three.js/Godot/Unity."
     },
     {
       "id": "kaykit",
       "name": "KayKit",
       "url": "https://kaylousberg.itch.io",
-      "types": [
-        "3d-lowpoly-themed"
-      ],
+      "types": ["3d-lowpoly-themed"],
       "license": "CC0-verify-per-pack",
       "attribution_required": false,
       "notes": "Verify bundled README license per pack before commercial shipping."
@@ -69,12 +53,7 @@
       "id": "opengameart",
       "name": "OpenGameArt.org",
       "url": "https://opengameart.org",
-      "types": [
-        "2d-pixel",
-        "tilesets",
-        "music",
-        "sfx"
-      ],
+      "types": ["2d-pixel", "tilesets", "music", "sfx"],
       "license": "Mixed-filter-CC0",
       "attribution_required": true,
       "notes": "Filter strictly by CC0 or CC-BY; reject GPL assets for proprietary games."
@@ -83,43 +62,59 @@
       "id": "freesound",
       "name": "Freesound",
       "url": "https://freesound.org",
-      "types": [
-        "foley",
-        "sfx",
-        "ambience"
-      ],
+      "types": ["foley", "sfx", "ambience"],
       "license": "Mixed-filter-CC0",
       "attribution_required": false,
-      "notes": "Always filter search explicitly to CC0 license."
+      "notes": "Filter explicitly to CC0 license."
     },
     {
-      "id": "google-fonts-pixel",
-      "name": "Google Fonts (Press Start 2P, Silkscreen, Pixelify Sans)",
+      "id": "google-fonts",
+      "name": "Google Fonts (Space Grotesk, Silkscreen, Pixelify Sans, Noto Sans Thai)",
       "url": "https://fonts.google.com",
-      "types": [
-        "fonts-ui",
-        "fonts-retro"
-      ],
+      "types": ["fonts-ui", "fonts-retro", "fonts-i18n"],
       "license": "SIL-OFL",
       "attribution_required": false,
       "notes": "Self-host .woff2/.ttf for deterministic offline rendering."
     }
   ],
-  "antigravity_native_pipelines": [
+  "built_in_forge_engines": [
     {
-      "id": "nano-banana-2d",
-      "tool": "image-generator",
-      "use_case": "Concept art, key art, icons, parallax layers, UI panels, sprite sheets"
+      "id": "patpat-cli-forge",
+      "tool": "tools/asset_forge.py (also via studio_cli.py forge)",
+      "license": "Original-Procedural",
+      "use_case": "Offline deterministic seamless PBR packs (albedo/normalGL/roughness/ao/metalness/ORM), binary glTF 2.0 (.glb) articulated characters & props, parametric Blender bpy scripts, and zero-dep .glb budget auditing."
     },
     {
-      "id": "blender-mcp-3d",
-      "tool": "blender_blender MCP / headless Blender CLI",
-      "use_case": "Procedural 3D modeling, glTF (.glb) export, transparent EEVEE 2D sprite frame renders"
+      "id": "patpat-web-3d-runtime-forge",
+      "tool": "templates/web-3d-starter/src/forge/",
+      "license": "Original-Procedural",
+      "use_case": "Zero-dependency Three.js DataTexture toroidal PBR + PMREMGenerator studio IBL + articulated animated stylized runner rig + beveled/merged environment props."
+    }
+  ],
+  "portable_generation_pipelines": [
+    {
+      "id": "2d-concept-and-sprites",
+      "primary_tool": "Antigravity image-generator (Nano Banana) or host image tool",
+      "fallback": "Procedural Canvas/SVG generation or CC0 Kenney packs",
+      "use_case": "Concept sheets (A/T-pose for 3D synthesis), key art, parallax layers, UI panels, sprite atlases."
     },
     {
-      "id": "procedural-web-audio",
-      "tool": "templates/web-starter/src/core/sfx.ts (Web Audio / ZzFX-style)",
-      "use_case": "Zero-dependency retro/tactile SFX with pitch/volume randomization"
+      "id": "3d-closed-loop-blender",
+      "primary_tool": "Official Blender Lab MCP (blender_blender)",
+      "fallback": "tools/asset_forge.py bpy + headless blender --background --python (DLR-RM/BlenderProc)",
+      "use_case": "Closed-loop inverse-graphics modeling, bevel+weighted-normal topology, Cycles PBR baking, 4-angle viewport QA, and glTF 2.0 (.glb) export."
+    },
+    {
+      "id": "3d-ai-synthesis-and-rigging",
+      "primary_tool": "microsoft/TRELLIS.2 (MIT) + wgsxm/PartCrafter (MIT) + VAST-AI-Research/UniRig (MIT)",
+      "fallback": "Hosted Meshy / Tripo / Rodin APIs (when GPU-less) or Quaternius CC0 rigged packs",
+      "use_case": "Text/Image-to-3D PBR meshes and template-free auto-rigging passed through the Blender + glTF-Transform furnace."
+    },
+    {
+      "id": "procedural-audio",
+      "primary_tool": "KilledByAPixel/ZzFX + Tonejs/Tone.js + goldfire/howler.js (MIT)",
+      "fallback": "Built-in templates/web-3d-starter/src/core/sfx.ts zero-dependency Web Audio synthesizer",
+      "use_case": "Transient/body/tail SFX layering, pitch jitter, pentatonic combo ladders, adaptive stems, and 3D spatial audio."
     }
   ]
 }

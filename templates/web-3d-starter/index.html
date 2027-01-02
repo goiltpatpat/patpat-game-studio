@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patpat Game Studio — 3D Starter</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0b1324;
+        color: #f8fafc;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      #app { position: relative; width: 100%; height: 100%; }
+      #game-canvas { display: block; width: 100%; height: 100%; outline: none; }
+      #hud {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        display: flex;
+        gap: 10px;
+        pointer-events: none;
+      }
+      .hud-plate {
+        background: rgba(11, 19, 36, 0.84);
+        border-left: 3px solid #38bdf8;
+        border-top: 1px solid rgba(148, 163, 184, 0.28);
+        border-right: 1px solid rgba(148, 163, 184, 0.16);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+        padding: 7px 13px;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+      }
+      #hud-hp { border-left-color: #fb7185; }
+      #hud-dash { border-left-color: #a855f7; }
+      #hud-controls {
+        position: absolute;
+        bottom: 14px;
+        left: 16px;
+        background: rgba(11, 19, 36, 0.78);
+        border-left: 2px solid rgba(148, 163, 184, 0.5);
+        padding: 5px 11px;
+        font-size: 11px;
+        letter-spacing: 0.05em;
+        color: #cbd5e1;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="3D Game Viewport"></canvas>
+      <div id="hud" role="status" aria-live="polite">
+        <div class="hud-plate" id="hud-score">SHARDS 0/5</div>
+        <div class="hud-plate" id="hud-hp">HP 3</div>
+        <div class="hud-plate" id="hud-dash">DASH READY</div>
+      </div>
+      <div id="hud-controls">WASD / ARROWS MOVE · SPACE JUMP · SHIFT DASH · R RESET · F9 STREAMER</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

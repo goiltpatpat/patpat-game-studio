@@ -1,25 +1,31 @@
 # Patpat Game Studio — Studio Configuration (Single Source of Truth)
-schema_version: 1
+schema_version: 2
 
 studio:
   name: "Patpat Game Studio"
-  version: "1.0.0"
-  architecture: "cabal-8-deep-specialists"
+  version: "2.1.0"
+  architecture: "single-command-elastic-plugin"
+  entry_command: "/game-studio"
+  alias_command: "/patpat-game-studio"
 
 defaults:
-  engine: "web"             # web | godot | unity | unreal
+  engine: "web-3d"          # web-3d | web | godot | unity | unreal | bevy
   rigor: "standard"         # minimal | standard | full
   resolution: "1280x720"
   fixed_timestep_hz: 60
   max_heap_mb: 150
+  max_3d_draw_calls: 100
   input_continuity_ms: 100
-  coyote_time_ms: 100
-  input_buffer_ms: 100
   time_to_fun_max_s: 15
   instant_restart_max_ms: 200
-  streamer_mode_supported: true
 
 engines:
+  web-3d:
+    tier: 1
+    code_root: "src"
+    test_cmd: "npm test"
+    build_cmd: "npm run build"
+    visual_qa_cmd: "npx playwright test"
   web:
     tier: 1
     code_root: "src"
@@ -41,6 +47,11 @@ engines:
     code_root: "Source"
     test_cmd: "UnrealEditor-Cmd -ExecCmds='Automation RunTests Project;Quit' -unattended -NullRHI"
     build_cmd: "UnrealBuildTool"
+  bevy:
+    tier: 2
+    code_root: "src"
+    test_cmd: "cargo test"
+    build_cmd: "cargo build --release"
 
 gates:
   order:

@@ -12,10 +12,10 @@
     "cut_list"
   ],
   "properties": {
-    "schema_version": { "type": "integer", "const": 1 },
+    "schema_version": { "type": "integer", "enum": [1, 2] },
     "slug": { "type": "string", "minLength": 1 },
     "title": { "type": "string", "minLength": 1 },
-    "engine": { "type": "string", "enum": ["web", "godot", "unity", "unreal"] },
+    "engine": { "type": "string", "enum": ["web-3d", "web", "godot", "unity", "unreal", "bevy"] },
     "rigor": { "type": "string", "enum": ["minimal", "standard", "full"] },
     "current_milestone": {
       "type": "string",
